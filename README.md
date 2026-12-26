@@ -1,0 +1,67 @@
+![FocusWright: a free, open-source Android app with no ads, no paywalls and no account. In development.](assets/banner.png)
+
+# FocusWright
+
+A free, open-source focus timer for Android, part of [Plainwright](https://plainwright.app): everyday apps with no ads, no paywalls and no account.
+
+> **Status: in development, version 0.0.1.** There is no release yet. The features below are the plan and may change before release.
+> To hear when it's out, join the list at [plainwright.app](https://plainwright.app/#join).
+
+FocusWright helps you put the phone down and work. Start a timer, and when it ends, take the break it offers. Stats show where your time went.
+
+It's an alternative to apps like Forest, Focus To-Do.
+
+## Planned features
+
+- Focus timer: 25 minutes with a 5-minute break, or your own times
+- Optional blocking of apps you choose during a session
+- Tags such as Study, Work or Reading
+- Daily and weekly stats
+- Start a session from a TaskWright task
+- No ads, before, during or after a session
+
+## Permissions
+
+None in 0.0.1, and never internet access. The timer will need to notify you when it ends. Blocking other apps is optional and will need access you switch on yourself in Settings. Each will be explained before it is asked for.
+
+## Requirements
+
+Android 9 or newer.
+
+## Build it yourself
+
+You need JDK 17 and the Android SDK (Android Studio includes both).
+The shared Plainwright code lives in the `common/` folder as a git submodule, so clone with `--recursive`:
+
+```
+git clone --recursive https://github.com/Plainwright/focuswright.git
+cd focuswright
+./gradlew assembleDebug
+```
+
+On Windows use `gradlew.bat assembleDebug`. The app is written to `app/build/outputs/apk/debug/`.
+If you cloned without `--recursive`, run `git submodule update --init` first.
+
+`./gradlew assembleRelease` builds the smaller release version. Without a signing key it makes an unsigned APK in
+`app/build/outputs/apk/release/`, which is how F-Droid builds it too. Signed releases use the project's own key, which
+is never in this repo: Gradle reads where it is and its passwords from four Gradle properties or environment
+variables, `PW_KEYSTORE_PATH` (the full path to the keystore file), `PW_KEYSTORE_PASS`, `PW_KEY_ALIAS` and `PW_KEY_PASS`.
+
+Every push and pull request is also built, tested and linted on GitHub Actions; the debug APK is attached to each run.
+Pushing a version tag such as `v0.1.0` drafts a GitHub release with the signed APK and its SHA-256 checksum.
+
+## What changed
+
+See [CHANGELOG.md](CHANGELOG.md). Each version lists what was added, changed and removed.
+
+## Guide
+
+What it is planned to do, step by step: [plainwright.app/guide#focuswright](https://plainwright.app/guide#focuswright)
+
+## Licence
+
+FocusWright is free software under the [GNU General Public License v3.0](LICENSE).
+
+## Contact
+
+hello@plainwright.app

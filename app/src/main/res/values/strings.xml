@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FocusWright</string>
+    <string name="about">About</string>
+    <string name="empty_title">No sessions yet</string>
+    <string name="empty_body">The focus timer arrives in the next versions. This is FocusWright 0.0.1, the first build.</string>
+</resources>
