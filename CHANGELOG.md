@@ -3,6 +3,21 @@
 Everything added, changed or removed in FocusWright, newest first.
 Versions follow major.minor.patch.
 
+## [0.0.2] - 2026-12-27
+
+### Added
+- The timer: a ring that empties as the time goes by, 25 minutes with a 5-minute break, or lengths of your own. Pause, resume and stop.
+- A long break after every four sessions, or as many as you like.
+- It keeps the right time while the app is closed, when the phone sleeps or restarts, and when its clock is changed.
+- A notification that counts down, with Pause and Stop, and one that rings when the time is up, with Start break.
+- Tags: Study, Work and Reading, and your own.
+- Today's sessions and how long you focused. A session stopped early counts for the time it had.
+- docs/FEEL.md: how FocusWright should feel to people coming from Forest and Focus To-Do, written clean-room.
+
+### Permissions
+- Notifications, asked on Android 13 and newer with the first session. The timer works without them, but can't ring.
+- Exact alarms, never asked, so it rings on the second. Still no internet access.
+
 ## [0.0.1] - 2026-12-26
 
 ### Added

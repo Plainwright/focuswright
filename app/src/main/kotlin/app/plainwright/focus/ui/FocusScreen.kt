@@ -1,0 +1,287 @@
+package app.plainwright.focus.ui
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import app.plainwright.focus.FocusWrightApp
+import app.plainwright.focus.R
+import app.plainwright.focus.data.Session
+import app.plainwright.focus.model.MINUTE
+import app.plainwright.focus.model.Moment
+import app.plainwright.focus.model.Phase
+import app.plainwright.focus.model.clock
+import app.plainwright.focus.timer.Notices
+import app.plainwright.focus.timer.TimerState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Date
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FocusScreen(app: FocusWrightApp, onAbout: () -> Unit) {
+    val state by app.timer.state.collectAsStateWithLifecycle()
+    var now by remember { mutableStateOf(app.timer.now()) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(state.run, owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = app.timer.now()
+                val run = state.run
+                if (run != null && run.done(now)) app.timer.settle()
+                // Wakes just after the shown second changes; without a count-down, only to notice a new day.
+                delay(if (run == null || run.paused) 20_000 else (run.leftAt(now) % 1000).coerceAtLeast(16) + 1)
+            }
+        }
+    }
+    val today = remember(now.wall / MINUTE) { LocalDate.now() }
+    val sessions by remember(today) {
+        app.database.sessions().since(today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())
+    }.collectAsStateWithLifecycle(emptyList())
+
+    var showLengths by rememberSaveable { mutableStateOf(false) }
+    var showTags by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    // Asked with the first session, when it is clear what it is for. The timer runs whatever the answer.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { app.timer.restore() }
+    val start = {
+        app.timer.start()
+        if (!asked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !Notices.allowed(context)) {
+            asked = true
+            ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.ExtraBold) },
+                actions = {
+                    IconButton(onClick = { showLengths = true }) { Icon(Icons.Outlined.Tune, stringResource(R.string.lengths)) }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more)) }
+                        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.edit_tags)) }, onClick = { menu = false; showTags = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.about)) }, onClick = { menu = false; onAbout() })
+                        }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Tags(app.tags(), state.tag, enabled = state.run?.phase?.let { it == Phase.FOCUS } ?: true, onPick = app.timer::tag)
+            Spacer(Modifier.height(12.dp))
+            Dial(state, now = { now }, onShorter = { app.timer.step(-5) }, onLonger = { app.timer.step(5) })
+            Spacer(Modifier.height(20.dp))
+            Buttons(state, start, app.timer::pause, app.timer::resume, { app.timer.stop() }, app.timer::skip)
+            Spacer(Modifier.height(28.dp))
+            Today(sessions, onDelete = { scope.launch { app.database.sessions().remove(it) } })
+        }
+    }
+    if (showLengths) LengthsSheet(state.lengths, onChange = app.timer::lengths, onClose = { showLengths = false })
+    if (showTags) TagsDialog(app.tags(), onDone = { app.setTags(it); showTags = false }, onClose = { showTags = false })
+}
+
+@Composable
+private fun Tags(tags: List<String>, chosen: String, enabled: Boolean, onPick: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        // A tag that was removed while it was chosen still shows until another is picked.
+        (if (chosen.isEmpty() || chosen in tags) tags else tags + chosen).forEach { tag ->
+            FilterChip(selected = tag == chosen, enabled = enabled, onClick = { onPick(if (tag == chosen) "" else tag) }, label = { Text(tag) })
+        }
+    }
+}
+
+/** The ring: full at the start and empty at the end, with the time that is left inside it. */
+@Composable
+private fun Dial(state: TimerState, now: () -> Moment, onShorter: () -> Unit, onLonger: () -> Unit) {
+    val run = state.run
+    val phase = run?.phase ?: state.next
+    val length = run?.length ?: (state.lengths.of(phase) * MINUTE)
+    val left = run?.leftAt(now()) ?: length
+    val accent = if (phase == Phase.FOCUS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val side = min(maxWidth * 0.78f, 320.dp)
+        Box(Modifier.size(side), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = 14.dp.toPx()
+                val box = Size(size.width - stroke, size.height - stroke)
+                val corner = Offset(stroke / 2, stroke / 2)
+                drawArc(track, 0f, 360f, false, corner, box, style = Stroke(stroke))
+                val part = if (length > 0) left.toFloat() / length else 0f
+                if (part > 0f) drawArc(accent, -90f, 360f * part, false, corner, box, style = Stroke(stroke, cap = StrokeCap.Round))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(Notices.name(phase)), style = MaterialTheme.typography.titleMedium)
+                val time = clock(left)
+                val spoken = stringResource(R.string.time_left, time)
+                Text(
+                    time,
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+                    style = TextStyle(fontSize = if (time.length > 5) 48.sp else 64.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"),
+                )
+                when {
+                    run?.paused == true -> Text(stringResource(R.string.paused), style = MaterialTheme.typography.bodyMedium)
+                    run == null && phase == Phase.FOCUS -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedIconButton(onClick = onShorter) { Icon(Icons.Default.Remove, stringResource(R.string.shorter)) }
+                        OutlinedIconButton(onClick = onLonger) { Icon(Icons.Default.Add, stringResource(R.string.longer)) }
+                    }
+                    else -> RoundDots(state, phase)
+                }
+            }
+        }
+    }
+}
+
+/** One dot for each session before the long break, filled for the ones done. */
+@Composable
+private fun RoundDots(state: TimerState, phase: Phase) {
+    val total = state.lengths.rounds
+    val done = state.round.coerceAtMost(total)
+    val on = MaterialTheme.colorScheme.primary
+    val off = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+    val spoken = stringResource(R.string.round_of, if (phase == Phase.FOCUS) (done + 1).coerceAtMost(total) else done, total)
+    Canvas(Modifier.padding(top = 10.dp).size((total * 16).dp, 10.dp).clearAndSetSemantics { contentDescription = spoken }) {
+        repeat(total) { i -> drawCircle(if (i < done) on else off, 4.dp.toPx(), Offset((i * 16 + 8).dp.toPx(), size.height / 2)) }
+    }
+}
+
+@Composable
+private fun Buttons(state: TimerState, onStart: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onStop: () -> Unit, onSkip: () -> Unit) {
+    val run = state.run
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        when {
+            run == null && state.next == Phase.FOCUS -> Big(stringResource(R.string.start_focus), onStart)
+            run == null -> {
+                OutlinedButton(onClick = onSkip, modifier = Modifier.height(56.dp)) { Text(stringResource(R.string.skip_break)) }
+                Big(stringResource(R.string.start_break), onStart)
+            }
+            else -> {
+                OutlinedButton(onClick = onStop, modifier = Modifier.height(56.dp)) {
+                    Text(stringResource(if (run.phase == Phase.FOCUS) R.string.stop else R.string.end_break))
+                }
+                Big(stringResource(if (run.paused) R.string.resume else R.string.pause), if (run.paused) onResume else onPause)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Big(text: String, onClick: () -> Unit) = Button(onClick = onClick, modifier = Modifier.height(56.dp).widthIn(min = 140.dp)) {
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun Today(sessions: List<Session>, onDelete: (Session) -> Unit) {
+    Column(Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(horizontal = 20.dp)) {
+        Text(stringResource(R.string.today), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (sessions.isEmpty()) {
+            Text(stringResource(R.string.today_empty), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
+            return
+        }
+        Text(
+            pluralStringResource(R.plurals.sessions, sessions.size, sessions.size) + " · " + spell(sessions.sumOf(Session::focused)),
+            Modifier.padding(top = 4.dp, bottom = 8.dp),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        val time = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+        sessions.forEach { s ->
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                    Text(s.tag.ifEmpty { stringResource(R.string.focus) }, style = MaterialTheme.typography.bodyLarge)
+                    val range = stringResource(R.string.from_to, time.format(Date(s.startedAt)), time.format(Date(s.endedAt)))
+                    Text(if (s.finished) range else "$range · ${stringResource(R.string.stopped_early)}", style = MaterialTheme.typography.bodySmall)
+                }
+                Text(spell(s.focused), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
+                IconButton(onClick = { onDelete(s) }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete_session)) }
+            }
+        }
+    }
+}
+
+/** "50 min", or "1 h 15 min". */
+@Composable
+private fun spell(ms: Long): String {
+    val minutes = ms / MINUTE
+    return if (minutes < 60) stringResource(R.string.minutes, minutes) else stringResource(R.string.hours_minutes, minutes / 60, minutes % 60)
+}

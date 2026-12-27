@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import app.plainwright.common.about.AboutPlainwrightScreen
 import app.plainwright.common.theme.PlainwrightColors
 import app.plainwright.common.theme.PlainwrightTheme
+import app.plainwright.focus.ui.FocusScreen
 
 /** FocusWright's colour: orange, with ink text on top of it. */
 val FocusOrange = Color(0xFFEA580C)
@@ -21,6 +22,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val app = application as FocusWrightApp
         setContent {
             PlainwrightTheme(accent = FocusOrange, onAccent = PlainwrightColors.Ink) {
                 var showAbout by rememberSaveable { mutableStateOf(false) }
@@ -33,9 +35,15 @@ class MainActivity : ComponentActivity() {
                         onBack = { showAbout = false },
                     )
                 } else {
-                    FocusHomeScreen(onAbout = { showAbout = true })
+                    FocusScreen(app, onAbout = { showAbout = true })
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The alarm may have been late or lost, such as after the phone restarted.
+        (application as FocusWrightApp).timer.restore()
     }
 }
