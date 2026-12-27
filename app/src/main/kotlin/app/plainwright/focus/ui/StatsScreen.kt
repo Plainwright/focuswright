@@ -24,6 +24,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -62,6 +66,7 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /** Looking back: how long, on which days and on what. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +84,11 @@ fun StatsScreen(app: FocusWrightApp, onBack: () -> Unit) {
     }.collectAsStateWithLifecycle(emptyList())
     val sum = remember(period, sessions) { summary(period, sessions.map { Done(Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate(), it.focused, it.tag) }) }
 
+    val scope = rememberCoroutineScope()
+    val bar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
     Scaffold(
+        snackbarHost = { SnackbarHost(bar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.stats), fontWeight = FontWeight.Bold) },
@@ -114,6 +123,15 @@ fun StatsScreen(app: FocusWrightApp, onBack: () -> Unit) {
                     Text(stringResource(R.string.by_tag), Modifier.padding(top = 24.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     sum.tags.forEach { (tag, time) -> TagRow(tag.ifEmpty { stringResource(R.string.no_tag) }, time, sum.total) }
                 }
+                // Only for a week: a month of them is a long way to scroll.
+                if (span == Span.WEEK && sessions.isNotEmpty()) {
+                    Text(stringResource(R.string.sessions_title), Modifier.padding(top = 24.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    val name = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
+                    sessions.asReversed().groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }.forEach { (day, list) ->
+                        Text(name.format(day), Modifier.padding(top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge)
+                        list.forEach { s -> SessionRow(s, onDelete = { scope.launch { app.database.sessions().removeAsking(it, bar, resources) } }) }
+                    }
+                }
             }
         }
     }
@@ -146,14 +164,14 @@ private fun Bars(period: Period, sum: Summary, today: LocalDate) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width / sum.bars.size
                 val gap = (w * 0.25f).coerceAtMost(14.dp.toPx())
-                for (share in listOf(0f, 0.5f, 1f)) drawLine(line, Offset(0f, size.height * share), Offset(size.width, size.height * share), 1.dp.toPx())
+                for (share in if (sum.total == 0L) listOf(1f) else listOf(0f, 0.5f, 1f)) drawLine(line, Offset(0f, size.height * share), Offset(size.width, size.height * share), 1.dp.toPx())
                 sum.bars.forEachIndexed { i, time ->
                     if (time <= 0) return@forEachIndexed
                     val h = (size.height * time / top).coerceAtLeast(3.dp.toPx())
                     drawRoundRect(accent, Offset(i * w + gap / 2, size.height - h), Size(w - gap, h), CornerRadius(3.dp.toPx()))
                 }
             }
-            Text(spell(top), Modifier.align(Alignment.TopEnd).padding(top = 2.dp), style = MaterialTheme.typography.labelSmall)
+            if (sum.total > 0) Text(spell(top), Modifier.align(Alignment.TopEnd).padding(top = 2.dp), style = MaterialTheme.typography.labelSmall)
             if (sum.total == 0L) Text(stringResource(R.string.nothing_here), Modifier.align(Alignment.Center), style = MaterialTheme.typography.bodyMedium)
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Start) {

@@ -1,6 +1,8 @@
 package app.plainwright.focus.ui
 
 import android.Manifest
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +41,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -55,7 +61,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -73,6 +81,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.plainwright.focus.FocusWrightApp
 import app.plainwright.focus.R
 import app.plainwright.focus.data.Session
+import app.plainwright.focus.data.SessionDao
 import app.plainwright.focus.model.MINUTE
 import app.plainwright.focus.model.Moment
 import app.plainwright.focus.model.Phase
@@ -80,12 +89,12 @@ import app.plainwright.focus.model.clock
 import app.plainwright.focus.model.clockUp
 import app.plainwright.focus.timer.Notices
 import app.plainwright.focus.timer.TimerState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,9 +134,11 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onAbout: () -> Unit) {
         }
     }
     val scope = rememberCoroutineScope()
+    val bar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
 
     if (big) {
-        BigClock(state.time(now), stringResource(if (state.run?.paused == true) R.string.paused else Notices.name(state.run?.phase ?: state.next)), onClose = { big = false })
+        BigClock(state.time(now), stringResource(if (state.run?.paused == true) R.string.paused else Notices.name(state.run?.phase ?: state.next)), minute = now.wall / MINUTE, onClose = { big = false })
         return
     }
     Scaffold(
@@ -148,18 +159,28 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onAbout: () -> Unit) {
                 },
             )
         },
+        snackbarHost = { SnackbarHost(bar) },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Tags(app.tags(), state.tag, enabled = state.run?.phase?.let { it == Phase.FOCUS } ?: true, onPick = app.timer::tag)
-            Spacer(Modifier.height(12.dp))
-            Dial(state, now = { now }, onShorter = { app.timer.step(-5) }, onLonger = { app.timer.step(5) })
-            Spacer(Modifier.height(20.dp))
-            Buttons(state, start, app.timer::pause, app.timer::resume, { app.timer.stop() }, app.timer::skip)
+            val tags = @Composable { Tags(app.tags(), state.tag, enabled = state.run?.phase?.let { it == Phase.FOCUS } ?: true, onPick = app.timer::tag) }
+            val dial = @Composable { Dial(state, now = { now }, onShorter = { app.timer.step(-5) }, onLonger = { app.timer.step(5) }) }
+            val buttons = @Composable { Buttons(state, start, app.timer::pause, app.timer::resume, { app.timer.stop() }, app.timer::skip) }
+            // On its side, the ring goes next to the buttons, so that Start is on the screen.
+            if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { dial() }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) { tags(); buttons() }
+            } else {
+                tags()
+                Spacer(Modifier.height(12.dp))
+                dial()
+                Spacer(Modifier.height(20.dp))
+                buttons()
+            }
             Spacer(Modifier.height(28.dp))
-            Today(sessions, onDelete = { scope.launch { app.database.sessions().remove(it) } })
+            Today(sessions, onDelete = { scope.launch { app.database.sessions().removeAsking(it, bar, resources) } })
         }
     }
     if (showLengths) LengthsSheet(state.lengths, state.up, onUp = app.timer::up, onChange = app.timer::lengths, onClose = { showLengths = false })
@@ -196,7 +217,8 @@ private fun Dial(state: TimerState, now: () -> Moment, onShorter: () -> Unit, on
     val accent = if (phase == Phase.FOCUS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val side = min(maxWidth * 0.78f, 320.dp)
+        // On its side, the phone is not even that high.
+        val side = min(min(maxWidth * 0.78f, 320.dp), LocalConfiguration.current.screenHeightDp.dp * 0.66f)
         Box(Modifier.size(side), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val stroke = 14.dp.toPx()
@@ -281,25 +303,36 @@ private fun Today(sessions: List<Session>, onDelete: (Session) -> Unit) {
             Modifier.padding(top = 4.dp, bottom = 8.dp),
             style = MaterialTheme.typography.bodyLarge,
         )
-        val time = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-        sessions.forEach { s ->
-            HorizontalDivider()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                    Text(s.tag.ifEmpty { stringResource(R.string.focus) }, style = MaterialTheme.typography.bodyLarge)
-                    val range = stringResource(R.string.from_to, time.format(Date(s.startedAt)), time.format(Date(s.endedAt)))
-                    Text(if (s.finished) range else "$range · ${stringResource(R.string.stopped_early)}", style = MaterialTheme.typography.bodySmall)
-                }
-                Text(spell(s.focused), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
-                IconButton(onClick = { onDelete(s) }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete_session)) }
-            }
-        }
+        sessions.forEach { s -> SessionRow(s, onDelete) }
     }
 }
 
-/** "50 min", or "1 h 15 min". */
+/** Deletes a session at once, and offers to bring it back. */
+internal suspend fun SessionDao.removeAsking(session: Session, bar: SnackbarHostState, resources: Resources) {
+    remove(session)
+    bar.currentSnackbarData?.dismiss()
+    if (bar.showSnackbar(resources.getString(R.string.deleted), resources.getString(R.string.undo), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) add(session)
+}
+
+/** What it was for, from when to when, and how long; with a button to delete it. */
+@Composable
+internal fun SessionRow(s: Session, onDelete: (Session) -> Unit) {
+    val time = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+    HorizontalDivider()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+            Text(s.tag.ifEmpty { stringResource(R.string.focus) }, style = MaterialTheme.typography.bodyLarge)
+            val range = stringResource(R.string.from_to, time.format(Date(s.startedAt)), time.format(Date(s.endedAt)))
+            Text(if (s.finished) range else "$range · ${stringResource(R.string.stopped_early)}", style = MaterialTheme.typography.bodySmall)
+        }
+        Text(spell(s.focused), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
+        IconButton(onClick = { onDelete(s) }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete_session)) }
+    }
+}
+
+/** "50 min", "2 h" or "1 h 15 min". */
 @Composable
 internal fun spell(ms: Long): String {
     val minutes = ms / MINUTE
-    return if (minutes < 60) stringResource(R.string.minutes, minutes) else stringResource(R.string.hours_minutes, minutes / 60, minutes % 60)
+    return if (minutes < 60) stringResource(R.string.minutes, minutes) else if (minutes % 60 == 0L) stringResource(R.string.hours, minutes / 60) else stringResource(R.string.hours_minutes, minutes / 60, minutes % 60)
 }

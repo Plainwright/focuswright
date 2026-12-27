@@ -3,6 +3,18 @@
 Everything added, changed or removed in FocusWright, newest first.
 Versions follow major.minor.patch.
 
+## [0.0.4] - 2026-12-28
+
+### Fixed
+- With the phone on its side, Start was below the edge of the screen. The ring now stands next to the buttons.
+- A session from an earlier day could not be deleted, such as one that counted up and was forgotten. Statistics now lists the week's sessions.
+- The notification of a session that counts up says Finish, as the app does.
+
+### Changed
+- Deleting a session can be undone.
+- The big clock moves a little every minute, so that it doesn't wear the screen.
+- Whole hours are written as "2 h".
+
 ## [0.0.3] - 2026-12-27
 
 ### Added

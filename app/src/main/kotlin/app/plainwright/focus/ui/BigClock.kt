@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,9 +32,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import app.plainwright.focus.R
 
-/** Only the time, as big as fits, on black, with the screen kept on: for a phone standing on the desk. A tap goes back. */
+/**
+ * Only the time, as big as fits, on black, with the screen kept on: for a phone standing on the desk. A tap goes back.
+ * It moves a little with every [minute], so that no part of the screen is lit all the time.
+ */
 @Composable
-fun BigClock(time: String, note: String, onClose: () -> Unit) {
+fun BigClock(time: String, note: String, minute: Long, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val activity = LocalActivity.current
     DisposableEffect(activity) {
@@ -46,7 +50,7 @@ fun BigClock(time: String, note: String, onClose: () -> Unit) {
     ) {
         // A digit is a little over half as wide as the letters are high.
         val size = min(maxWidth / (time.length * 0.62f), maxHeight * 0.6f)
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Column(Modifier.offset(((minute % 5) * 5 - 10).toInt().dp, ((minute % 7) * 8 - 24).toInt().dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(time, color = Color(0xFFF2EEE6), maxLines = 1, softWrap = false, style = TextStyle(fontSize = with(LocalDensity.current) { size.toSp() }, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"))
             Text(note, Modifier.padding(top = 8.dp), color = Color(0x99F2EEE6), style = MaterialTheme.typography.titleMedium)
         }
