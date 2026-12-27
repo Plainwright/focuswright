@@ -18,6 +18,7 @@ import app.plainwright.focus.model.Moment
 import app.plainwright.focus.model.Phase
 import app.plainwright.focus.model.Run
 import app.plainwright.focus.model.clock
+import app.plainwright.focus.model.clockUp
 
 /** The quiet notification that counts down, and the one that rings at the end. Without permission both are simply left out. */
 object Notices {
@@ -41,14 +42,14 @@ object Notices {
 
     fun running(context: Context, run: Run?, now: Moment) {
         if (run == null) return NotificationManagerCompat.from(context).cancel(ID_RUNNING)
-        val left = run.leftAt(now)
+        val shown = if (run.up) clockUp(run.ran(now)) else clock(run.leftAt(now))
         val title = context.getString(name(run.phase)) + if (run.tag.isEmpty()) "" else " · ${run.tag}"
         val builder = base(context, RUNNING, title).setOngoing(true).setSilent(true)
         if (run.paused) {
-            builder.setContentText(context.getString(R.string.paused_at, clock(left))).setShowWhen(false)
+            builder.setContentText(context.getString(if (run.up) R.string.paused_after else R.string.paused_at, shown)).setShowWhen(false)
             builder.addAction(0, context.getString(R.string.resume), TimerReceiver.intent(context, TimerReceiver.ACTION_RESUME))
         } else {
-            builder.setWhen(now.wall + left).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+            builder.setWhen(if (run.up) now.wall - run.ran(now) else now.wall + run.leftAt(now)).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(!run.up)
             builder.addAction(0, context.getString(R.string.pause), TimerReceiver.intent(context, TimerReceiver.ACTION_PAUSE))
         }
         builder.addAction(0, context.getString(if (run.phase == Phase.FOCUS) R.string.stop else R.string.end_break), TimerReceiver.intent(context, TimerReceiver.ACTION_STOP))

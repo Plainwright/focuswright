@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -43,7 +46,7 @@ import app.plainwright.focus.model.stepped
 /** How long everything takes. Changes count from the next session or break on. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LengthsSheet(lengths: Lengths, onChange: (Lengths) -> Unit, onClose: () -> Unit) {
+fun LengthsSheet(lengths: Lengths, up: Boolean, onUp: (Boolean) -> Unit, onChange: (Lengths) -> Unit, onClose: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.lengths), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -52,6 +55,13 @@ fun LengthsSheet(lengths: Lengths, onChange: (Lengths) -> Unit, onClose: () -> U
             Stepper(stringResource(R.string.short_break), stringResource(minutes, lengths.short), lengths.short, Lengths.SHORT, 1) { onChange(lengths.copy(short = it)) }
             Stepper(stringResource(R.string.long_break), stringResource(minutes, lengths.long), lengths.long, Lengths.LONG, 5) { onChange(lengths.copy(long = it)) }
             Stepper(stringResource(R.string.rounds), lengths.rounds.toString(), lengths.rounds, Lengths.ROUNDS, 1) { onChange(lengths.copy(rounds = it)) }
+            Row(Modifier.fillMaxWidth().toggleable(up, role = Role.Switch, onValueChange = onUp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.count_up), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.count_up_note), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(up, onCheckedChange = null)
+            }
             Text(stringResource(R.string.lengths_note), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
         }
     }

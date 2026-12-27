@@ -20,6 +20,7 @@ data class Session(
     val startedAt: Long,
     val endedAt: Long,
     val focused: Long,
+    /** How long it was meant to be; 0 for one that counted up. */
     val planned: Long,
     val tag: String,
     /** False when it was stopped before its time was up. */
@@ -34,6 +35,9 @@ interface SessionDao {
 
     @Query("SELECT * FROM sessions WHERE startedAt >= :from ORDER BY startedAt DESC")
     fun since(from: Long): Flow<List<Session>>
+
+    @Query("SELECT * FROM sessions WHERE startedAt >= :from AND startedAt < :until ORDER BY startedAt")
+    fun between(from: Long, until: Long): Flow<List<Session>>
 }
 
 /** The sessions, stored only on this phone. Never change an old version's layout: add a migration instead. */
