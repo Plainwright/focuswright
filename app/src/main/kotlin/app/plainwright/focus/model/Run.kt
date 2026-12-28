@@ -14,15 +14,19 @@ data class Moment(val wall: Long, val up: Long, val boot: Int) {
 
 /**
  * One count-down. It never ticks: how much is left always follows from when it was set going, so it stays right while the app is
- * closed. [since] is null while it is paused, and [left] is what was left then.
+ * closed. [since] is null while it is paused, and [left] is what was left then. A run that counts [up] has no end of its own: its
+ * [length] is only the most it may take, in case someone forgets it.
  */
-data class Run(val phase: Phase, val length: Long, val startedAt: Long, val left: Long, val since: Moment?, val tag: String = "") {
+data class Run(val phase: Phase, val length: Long, val startedAt: Long, val left: Long, val since: Moment?, val tag: String = "", val up: Boolean = false) {
     val paused: Boolean get() = since == null
 
     /** May be below zero: that is how long ago it ended. */
     fun rest(now: Moment): Long = left - (since?.until(now) ?: 0)
 
     fun leftAt(now: Moment): Long = rest(now).coerceIn(0, length)
+
+    /** How long it has run, without the pauses. */
+    fun ran(now: Moment): Long = length - leftAt(now)
 
     fun done(now: Moment): Boolean = !paused && rest(now) <= 0
 
@@ -35,6 +39,11 @@ data class Run(val phase: Phase, val length: Long, val startedAt: Long, val left
             val length = minutes * MINUTE
             return Run(phase, length, startedAt = now.wall, left = length, since = now, tag = tag)
         }
+
+        /** Focus until it is stopped. */
+        fun open(now: Moment, tag: String = "") = Run(Phase.FOCUS, FORGOTTEN, startedAt = now.wall, left = FORGOTTEN, since = now, tag = tag, up = true)
+
+        private const val FORGOTTEN = 12 * 60 * MINUTE
     }
 }
 
@@ -79,8 +88,12 @@ data class Rounds(val round: Int = 0, val at: Long = 0) {
 }
 
 /** "25:00", or "1:05:00" from an hour on. A part of a second counts as a whole one, so it only shows 0:00 at the end. */
-fun clock(ms: Long): String {
-    val s = (ms.coerceAtLeast(0) + 999) / 1000
+fun clock(ms: Long): String = seconds((ms.coerceAtLeast(0) + 999) / 1000)
+
+/** The same for time that has passed: only whole seconds count. */
+fun clockUp(ms: Long): String = seconds(ms.coerceAtLeast(0) / 1000)
+
+private fun seconds(s: Long): String {
     val two = { n: Long -> n.toString().padStart(2, '0') }
     return if (s >= 3600) "${s / 3600}:${two(s / 60 % 60)}:${two(s % 60)}" else "${two(s / 60)}:${two(s % 60)}"
 }

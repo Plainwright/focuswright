@@ -39,6 +39,27 @@
         <item>Reading</item>
     </string-array>
 
+    <string name="back">Back</string>
+    <string name="stats">Statistics</string>
+    <string name="week">Week</string>
+    <string name="month">Month</string>
+    <string name="year">Year</string>
+    <string name="earlier">Earlier</string>
+    <string name="later">Later</string>
+    <string name="per_day">%1$s a day</string>
+    <string name="by_tag">By tag</string>
+    <string name="no_tag">No tag</string>
+    <string name="nothing_here">Nothing here yet</string>
+    <string name="chart">Minutes of focus: %1$s</string>
+    <string name="big_clock">Big clock</string>
+    <string name="leave_clock">Leave the big clock</string>
+    <string name="count_up">Count up</string>
+    <string name="count_up_note">Sessions go on until you finish them.</string>
+    <string name="until_stopped">Until you finish</string>
+    <string name="finish">Finish</string>
+    <string name="time_passed">%1$s so far</string>
+    <string name="paused_after">Paused after %1$s</string>
+
     <string name="today">Today</string>
     <string name="today_empty">Sessions you finish show here.</string>
     <string name="from_to">%1$s to %2$s</string>

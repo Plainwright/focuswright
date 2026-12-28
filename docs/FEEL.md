@@ -13,6 +13,9 @@ artwork, icons or text was copied from them, and nothing here may be. FocusWrigh
 | 25 minutes of focus, 5 of break, and a longer break of 15 after four | Focus To-Do | Same to start with; all four can be changed under Lengths. **0.0.2** |
 | Minus and plus, or a slide, to change the length before starting | Forest | Minus and plus under the time, five minutes at a time. **0.0.2** |
 | A tag such as Study or Work above the timer, chosen before starting | Forest | A row of tags above the ring. Tap one, and again for none. **0.0.2** |
+| Bars for the week, month and year, with arrows to go back | Focus To-Do | Same, and all of it is open to everyone. **0.0.3** |
+| A timer that counts up for work without a set length | Forest | Count up, a switch under Lengths. **0.0.3** |
+| A clock that fills the screen | Focus To-Do | Big clock, black and quiet; a tap leaves it. **0.0.3** |
 | A notification that counts down and can pause | Focus To-Do | Same, and the one at the end can start the break. **0.0.2** |
 
 ## What people put up with (leave it out)
@@ -26,4 +29,5 @@ artwork, icons or text was copied from them, and nothing here may be. FocusWrigh
 
 - **0.0.1:** the empty first version.
 - **0.0.2:** the timer with short and long breaks, tags, notifications, and today's sessions.
-- **Not yet, still to come:** statistics by week and month, counting up instead of down, a full-screen clock, blocking apps during a session, and starting from a TaskWright task.
+- **0.0.3:** statistics by week, month and year, counting up, and a big clock.
+- **Not yet, still to come:** a widget, blocking apps during a session, and starting from a TaskWright task.

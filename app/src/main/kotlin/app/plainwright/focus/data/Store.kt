@@ -27,6 +27,11 @@ class Store(context: Context) {
         get() = Rounds(prefs.getInt("round", 0), prefs.getLong("roundAt", 0))
         set(value) = prefs.edit { putInt("round", value.round); putLong("roundAt", value.at) }
 
+    /** Whether sessions count up until they are stopped, instead of down. */
+    var up: Boolean
+        get() = prefs.getBoolean("up", false)
+        set(value) = prefs.edit { putBoolean("up", value) }
+
     /** The chosen tag, empty for none. */
     var tag: String
         get() = prefs.getString("tag", "").orEmpty()
@@ -44,7 +49,7 @@ class Store(context: Context) {
             else Moment(prefs.getLong("run.wall", 0), prefs.getLong("run.up", 0), prefs.getInt("run.boot", 0))
             return Run(
                 phase(prefs.getString("run.phase", null)), prefs.getLong("run.length", 0), prefs.getLong("run.started", 0),
-                prefs.getLong("run.left", 0), since, prefs.getString("run.tag", "").orEmpty(),
+                prefs.getLong("run.left", 0), since, prefs.getString("run.tag", "").orEmpty(), prefs.getBoolean("run.open", false),
             )
         }
         // Written at once, not later: the alarm that ends it may find a new process.
@@ -58,6 +63,7 @@ class Store(context: Context) {
                 putLong("run.left", value.left)
                 putString("run.tag", value.tag)
                 putBoolean("run.paused", value.paused)
+                putBoolean("run.open", value.up)
                 value.since?.let { putLong("run.wall", it.wall); putLong("run.up", it.up); putInt("run.boot", it.boot) }
             }
         }
@@ -65,6 +71,6 @@ class Store(context: Context) {
     private fun phase(name: String?) = Phase.entries.firstOrNull { it.name == name } ?: Phase.FOCUS
 
     private companion object {
-        val RUN = listOf("phase", "length", "started", "left", "tag", "paused", "wall", "up", "boot")
+        val RUN = listOf("phase", "length", "started", "left", "tag", "paused", "wall", "up", "boot", "open")
     }
 }

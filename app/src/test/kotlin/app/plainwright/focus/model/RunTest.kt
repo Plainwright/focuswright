@@ -85,4 +85,15 @@ class RunTest {
         assertEquals(180, stepped(180, 5, 1..180))
         assertEquals(Lengths(1, 1, 1, 2), Lengths(0, -4, 0, 0).checked())
     }
+
+    @Test fun countsUpUntilForgotten() {
+        val run = Run.open(start, "Study")
+        assertEquals(0, run.ran(start))
+        assertEquals(90 * MINUTE, run.ran(after(90 * MINUTE)))
+        assertFalse(run.done(after(11 * 60 * MINUTE)))
+        assertTrue(run.done(after(12 * 60 * MINUTE)))
+        assertEquals(10 * MINUTE, run.pause(after(10 * MINUTE)).ran(after(99 * MINUTE)))
+        assertEquals("00:59", clockUp(59_999))
+        assertEquals("1:00:00", clockUp(60 * MINUTE))
+    }
 }

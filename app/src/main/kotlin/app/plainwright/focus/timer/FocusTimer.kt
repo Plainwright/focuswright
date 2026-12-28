@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** Everything the screen shows about the timer. [round] sessions of [Lengths.rounds] are done; [next] is what Start begins. */
-data class TimerState(val run: Run?, val next: Phase, val round: Int, val lengths: Lengths, val tag: String)
+data class TimerState(val run: Run?, val next: Phase, val round: Int, val lengths: Lengths, val tag: String, val up: Boolean)
 
 /** The one timer. The screen, the notification's buttons and the alarm all go through here, so they can't disagree. */
 class FocusTimer(private val context: Context, private val store: Store, private val sessions: SessionDao, private val scope: CoroutineScope) {
@@ -34,7 +34,7 @@ class FocusTimer(private val context: Context, private val store: Store, private
     @Synchronized fun start(phase: Phase = store.next) {
         if (store.run != null) return
         // The next one after a long pause is a session, whatever was offered then.
-        set(Run.start(phase, store.lengths.of(phase), now(), if (phase == Phase.FOCUS) store.tag else ""))
+        set(if (phase == Phase.FOCUS && store.up) Run.open(now(), store.tag) else Run.start(phase, store.lengths.of(phase), now(), if (phase == Phase.FOCUS) store.tag else ""))
     }
 
     @Synchronized fun pause() {
@@ -46,16 +46,21 @@ class FocusTimer(private val context: Context, private val store: Store, private
         store.run?.let { set(it.resume(now())) }
     }
 
-    /** Ends it early. A session of a minute or more still counts for the time it had. */
+    /** Ends it early, or at all when it counts up. A session of a minute or more counts for the time it had. */
     @Synchronized fun stop(): Job? {
         settle()?.let { return it }
         val run = store.run ?: return null
         val now = now()
-        val focused = run.length - run.leftAt(now)
-        val job = if (run.phase == Phase.FOCUS && focused >= MINUTE) keep(run, now.wall, focused, finished = false) else null
-        // A break cut short is over; a session cut short is offered again.
-        store.next = Phase.FOCUS
-        if (run.phase != Phase.FOCUS) store.rounds = store.rounds.after(run.phase, now.wall, store.lengths.rounds).second
+        val focused = run.ran(now)
+        val job = if (run.phase == Phase.FOCUS && focused >= MINUTE) keep(run, now.wall, focused, finished = run.up) else null
+        // A break cut short is over, and a session cut short is offered again. One that counted up has earned its break.
+        if (run.phase == Phase.FOCUS && !run.up || focused < MINUTE && run.up) {
+            store.next = Phase.FOCUS
+        } else {
+            val (next, rounds) = store.rounds.after(run.phase, now.wall, store.lengths.rounds)
+            store.next = next
+            store.rounds = rounds
+        }
         set(null)
         return job
     }
@@ -93,6 +98,12 @@ class FocusTimer(private val context: Context, private val store: Store, private
         flow.value = read()
     }
 
+    /** From the next session on, count up or down. */
+    @Synchronized fun up(value: Boolean) {
+        store.up = value
+        flow.value = read()
+    }
+
     /** The - and + next to the time: five minutes at a time. */
     @Synchronized fun step(by: Int) = lengths(store.lengths.let { it.copy(focus = stepped(it.focus, by, Lengths.FOCUS)) })
 
@@ -122,10 +133,10 @@ class FocusTimer(private val context: Context, private val store: Store, private
     }
 
     private fun keep(run: Run, ended: Long, focused: Long, finished: Boolean) = scope.launch {
-        sessions.add(Session(startedAt = run.startedAt, endedAt = ended, focused = focused, planned = run.length, tag = run.tag, finished = finished))
+        sessions.add(Session(startedAt = run.startedAt, endedAt = ended, focused = focused, planned = if (run.up) 0 else run.length, tag = run.tag, finished = finished))
     }
 
-    private fun read() = TimerState(store.run, store.next, store.rounds.now(System.currentTimeMillis()), store.lengths, store.tag)
+    private fun read() = TimerState(store.run, store.next, store.rounds.now(System.currentTimeMillis()), store.lengths, store.tag, store.up)
 
     private companion object {
         const val LATE = 10 * MINUTE

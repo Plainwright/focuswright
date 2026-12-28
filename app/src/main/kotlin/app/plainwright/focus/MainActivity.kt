@@ -14,6 +14,7 @@ import app.plainwright.common.about.AboutPlainwrightScreen
 import app.plainwright.common.theme.PlainwrightColors
 import app.plainwright.common.theme.PlainwrightTheme
 import app.plainwright.focus.ui.FocusScreen
+import app.plainwright.focus.ui.StatsScreen
 
 /** FocusWright's colour: orange, with ink text on top of it. */
 val FocusOrange = Color(0xFFEA580C)
@@ -35,7 +36,13 @@ class MainActivity : ComponentActivity() {
                         onBack = { showAbout = false },
                     )
                 } else {
-                    FocusScreen(app, onAbout = { showAbout = true })
+                    var showStats by rememberSaveable { mutableStateOf(false) }
+                    if (showStats) {
+                        BackHandler { showStats = false }
+                        StatsScreen(app, onBack = { showStats = false })
+                    } else {
+                        FocusScreen(app, onStats = { showStats = true }, onAbout = { showAbout = true })
+                    }
                 }
             }
         }

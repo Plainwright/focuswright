@@ -3,6 +3,16 @@
 Everything added, changed or removed in FocusWright, newest first.
 Versions follow major.minor.patch.
 
+## [0.0.3] - 2026-12-27
+
+### Added
+- Statistics by week, month and year: a chart, the total, the average for the days you focused, and how the time splits over your tags.
+- Count up: sessions that go on until you finish them, for work that doesn't fit 25 minutes. Switch it on under Lengths.
+- Big clock: only the time, as large as fits, with the screen kept on. For a phone standing on the desk.
+
+### Permissions
+- The same as in 0.0.2.
+
 ## [0.0.2] - 2026-12-27
 
 ### Added

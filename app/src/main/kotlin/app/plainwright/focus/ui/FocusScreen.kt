@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
@@ -76,6 +77,7 @@ import app.plainwright.focus.model.MINUTE
 import app.plainwright.focus.model.Moment
 import app.plainwright.focus.model.Phase
 import app.plainwright.focus.model.clock
+import app.plainwright.focus.model.clockUp
 import app.plainwright.focus.timer.Notices
 import app.plainwright.focus.timer.TimerState
 import kotlinx.coroutines.delay
@@ -87,7 +89,7 @@ import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FocusScreen(app: FocusWrightApp, onAbout: () -> Unit) {
+fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onAbout: () -> Unit) {
     val state by app.timer.state.collectAsStateWithLifecycle()
     var now by remember { mutableStateOf(app.timer.now()) }
     val owner = LocalLifecycleOwner.current
@@ -98,7 +100,7 @@ fun FocusScreen(app: FocusWrightApp, onAbout: () -> Unit) {
                 val run = state.run
                 if (run != null && run.done(now)) app.timer.settle()
                 // Wakes just after the shown second changes; without a count-down, only to notice a new day.
-                delay(if (run == null || run.paused) 20_000 else (run.leftAt(now) % 1000).coerceAtLeast(16) + 1)
+                delay(if (run == null || run.paused) 20_000 else (if (run.up) 1000 - run.ran(now) % 1000 else run.leftAt(now) % 1000).coerceAtLeast(16) + 1)
             }
         }
     }
@@ -110,6 +112,7 @@ fun FocusScreen(app: FocusWrightApp, onAbout: () -> Unit) {
     var showLengths by rememberSaveable { mutableStateOf(false) }
     var showTags by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var big by rememberSaveable { mutableStateOf(false) }
     var asked by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     // Asked with the first session, when it is clear what it is for. The timer runs whatever the answer.
@@ -123,15 +126,21 @@ fun FocusScreen(app: FocusWrightApp, onAbout: () -> Unit) {
     }
     val scope = rememberCoroutineScope()
 
+    if (big) {
+        BigClock(state.time(now), stringResource(if (state.run?.paused == true) R.string.paused else Notices.name(state.run?.phase ?: state.next)), onClose = { big = false })
+        return
+    }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.ExtraBold) },
                 actions = {
+                    IconButton(onClick = onStats) { Icon(Icons.Outlined.BarChart, stringResource(R.string.stats)) }
                     IconButton(onClick = { showLengths = true }) { Icon(Icons.Outlined.Tune, stringResource(R.string.lengths)) }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more)) }
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.big_clock)) }, onClick = { menu = false; big = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.edit_tags)) }, onClick = { menu = false; showTags = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.about)) }, onClick = { menu = false; onAbout() })
                         }
@@ -153,7 +162,7 @@ fun FocusScreen(app: FocusWrightApp, onAbout: () -> Unit) {
             Today(sessions, onDelete = { scope.launch { app.database.sessions().remove(it) } })
         }
     }
-    if (showLengths) LengthsSheet(state.lengths, onChange = app.timer::lengths, onClose = { showLengths = false })
+    if (showLengths) LengthsSheet(state.lengths, state.up, onUp = app.timer::up, onChange = app.timer::lengths, onClose = { showLengths = false })
     if (showTags) TagsDialog(app.tags(), onDone = { app.setTags(it); showTags = false }, onClose = { showTags = false })
 }
 
@@ -170,6 +179,12 @@ private fun Tags(tags: List<String>, chosen: String, enabled: Boolean, onPick: (
     }
 }
 
+/** The time on the dial: what is left, or what has passed when it counts up. */
+private fun TimerState.time(now: Moment): String {
+    val run = run ?: return if (up && next == Phase.FOCUS) clockUp(0) else clock(lengths.of(next) * MINUTE)
+    return if (run.up) clockUp(run.ran(now)) else clock(run.leftAt(now))
+}
+
 /** The ring: full at the start and empty at the end, with the time that is left inside it. */
 @Composable
 private fun Dial(state: TimerState, now: () -> Moment, onShorter: () -> Unit, onLonger: () -> Unit) {
@@ -177,6 +192,7 @@ private fun Dial(state: TimerState, now: () -> Moment, onShorter: () -> Unit, on
     val phase = run?.phase ?: state.next
     val length = run?.length ?: (state.lengths.of(phase) * MINUTE)
     val left = run?.leftAt(now()) ?: length
+    val up = run?.up ?: (state.up && phase == Phase.FOCUS)
     val accent = if (phase == Phase.FOCUS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -187,13 +203,14 @@ private fun Dial(state: TimerState, now: () -> Moment, onShorter: () -> Unit, on
                 val box = Size(size.width - stroke, size.height - stroke)
                 val corner = Offset(stroke / 2, stroke / 2)
                 drawArc(track, 0f, 360f, false, corner, box, style = Stroke(stroke))
-                val part = if (length > 0) left.toFloat() / length else 0f
+                // Counting up, the ring goes round once an hour.
+                val part = if (up) (run?.ran(now()) ?: 0) % (60 * MINUTE) / (60f * MINUTE) else if (length > 0) left.toFloat() / length else 0f
                 if (part > 0f) drawArc(accent, -90f, 360f * part, false, corner, box, style = Stroke(stroke, cap = StrokeCap.Round))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(Notices.name(phase)), style = MaterialTheme.typography.titleMedium)
-                val time = clock(left)
-                val spoken = stringResource(R.string.time_left, time)
+                val time = state.time(now())
+                val spoken = stringResource(if (up) R.string.time_passed else R.string.time_left, time)
                 Text(
                     time,
                     modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -201,6 +218,7 @@ private fun Dial(state: TimerState, now: () -> Moment, onShorter: () -> Unit, on
                 )
                 when {
                     run?.paused == true -> Text(stringResource(R.string.paused), style = MaterialTheme.typography.bodyMedium)
+                    run == null && up -> Text(stringResource(R.string.until_stopped), style = MaterialTheme.typography.bodyMedium)
                     run == null && phase == Phase.FOCUS -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedIconButton(onClick = onShorter) { Icon(Icons.Default.Remove, stringResource(R.string.shorter)) }
                         OutlinedIconButton(onClick = onLonger) { Icon(Icons.Default.Add, stringResource(R.string.longer)) }
@@ -237,7 +255,7 @@ private fun Buttons(state: TimerState, onStart: () -> Unit, onPause: () -> Unit,
             }
             else -> {
                 OutlinedButton(onClick = onStop, modifier = Modifier.height(56.dp)) {
-                    Text(stringResource(if (run.phase == Phase.FOCUS) R.string.stop else R.string.end_break))
+                    Text(stringResource(if (run.up) R.string.finish else if (run.phase == Phase.FOCUS) R.string.stop else R.string.end_break))
                 }
                 Big(stringResource(if (run.paused) R.string.resume else R.string.pause), if (run.paused) onResume else onPause)
             }
@@ -281,7 +299,7 @@ private fun Today(sessions: List<Session>, onDelete: (Session) -> Unit) {
 
 /** "50 min", or "1 h 15 min". */
 @Composable
-private fun spell(ms: Long): String {
+internal fun spell(ms: Long): String {
     val minutes = ms / MINUTE
     return if (minutes < 60) stringResource(R.string.minutes, minutes) else stringResource(R.string.hours_minutes, minutes / 60, minutes % 60)
 }
