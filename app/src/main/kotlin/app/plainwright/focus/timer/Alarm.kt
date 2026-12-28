@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import app.plainwright.focus.FocusWrightApp
-import kotlinx.coroutines.launch
 
 /** Wakes the phone when the count-down ends, so nothing has to keep running until then. */
 object Alarm {
@@ -26,6 +25,7 @@ object Alarm {
 class TimerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as FocusWrightApp
+        // The one last thing is always the widget, once what happened is saved.
         val saving = when (intent.action) {
             ACTION_DONE -> app.timer.settle()
             ACTION_PAUSE -> { app.timer.pause(); null }
@@ -35,15 +35,8 @@ class TimerReceiver : BroadcastReceiver() {
             ACTION_SKIP -> { app.timer.skip(); null }
             Intent.ACTION_MY_PACKAGE_REPLACED -> { app.timer.restore(); null }
             else -> null
-        } ?: return
-        val pending = goAsync()
-        app.scope.launch {
-            try {
-                saving.join()
-            } finally {
-                pending.finish()
-            }
         }
+        app.finish(goAsync(), saving)
     }
 
     companion object {
@@ -53,6 +46,9 @@ class TimerReceiver : BroadcastReceiver() {
         const val ACTION_STOP = "app.plainwright.focus.STOP"
         const val ACTION_NEXT = "app.plainwright.focus.NEXT"
         const val ACTION_SKIP = "app.plainwright.focus.SKIP"
+
+        /** A new day began. */
+        const val ACTION_DAY = "app.plainwright.focus.DAY"
 
         fun intent(context: Context, action: String): PendingIntent = PendingIntent.getBroadcast(
             context, 0, Intent(context, TimerReceiver::class.java).setAction(action),

@@ -1,14 +1,20 @@
 package app.plainwright.focus
 
 import android.app.Application
+import android.content.BroadcastReceiver
 import androidx.compose.runtime.mutableStateOf
 import app.plainwright.focus.data.FocusDatabase
 import app.plainwright.focus.data.Store
 import app.plainwright.focus.timer.FocusTimer
 import app.plainwright.focus.timer.Notices
+import app.plainwright.focus.widget.FocusWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 
 /** Holds the one timer, database and settings store the whole app shares. */
 class FocusWrightApp : Application() {
@@ -31,5 +37,19 @@ class FocusWrightApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Notices.createChannels(this)
+        // While the app runs, the widget follows the timer and the sessions.
+        scope.launch { merge(timer.state, database.sessions().count()).conflate().collect { FocusWidget.refresh(this@FocusWrightApp) } }
+    }
+
+    /** Lets a broadcast end only after [saving] is done and the widget is drawn; Android may close the app right after. */
+    fun finish(broadcast: BroadcastReceiver.PendingResult, saving: Job? = null) {
+        scope.launch {
+            try {
+                saving?.join()
+                FocusWidget.refresh(this@FocusWrightApp)
+            } finally {
+                broadcast.finish()
+            }
+        }
     }
 }

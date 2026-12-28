@@ -1,6 +1,8 @@
 package app.plainwright.focus.ui
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
@@ -89,6 +91,7 @@ import app.plainwright.focus.model.clock
 import app.plainwright.focus.model.clockUp
 import app.plainwright.focus.timer.Notices
 import app.plainwright.focus.timer.TimerState
+import app.plainwright.focus.widget.FocusWidget
 import java.text.DateFormat
 import java.time.LocalDate
 import java.time.ZoneId
@@ -152,6 +155,11 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onAbout: () -> Unit) {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more)) }
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.big_clock)) }, onClick = { menu = false; big = true })
+                            val widgets = remember { AppWidgetManager.getInstance(context) }
+                            if (widgets.isRequestPinAppWidgetSupported) DropdownMenuItem(
+                                text = { Text(stringResource(R.string.add_widget)) },
+                                onClick = { menu = false; widgets.requestPinAppWidget(ComponentName(context, FocusWidget::class.java), null, null) },
+                            )
                             DropdownMenuItem(text = { Text(stringResource(R.string.edit_tags)) }, onClick = { menu = false; showTags = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.about)) }, onClick = { menu = false; onAbout() })
                         }
