@@ -6,6 +6,8 @@ import android.provider.Settings
 import app.plainwright.focus.data.Session
 import app.plainwright.focus.data.SessionDao
 import app.plainwright.focus.data.Store
+import app.plainwright.focus.block.Blocker
+import app.plainwright.focus.model.Goal
 import app.plainwright.focus.model.Lengths
 import app.plainwright.focus.model.MINUTE
 import app.plainwright.focus.model.Moment
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** Everything the screen shows about the timer. [round] sessions of [Lengths.rounds] are done; [next] is what Start begins. */
-data class TimerState(val run: Run?, val next: Phase, val round: Int, val lengths: Lengths, val tag: String, val up: Boolean)
+data class TimerState(val run: Run?, val next: Phase, val round: Int, val lengths: Lengths, val tag: String, val up: Boolean, val note: String = "", val goal: Goal = Goal())
 
 /** The one timer. The screen, the notification's buttons and the alarm all go through here, so they can't disagree. */
 class FocusTimer(private val context: Context, private val store: Store, private val sessions: SessionDao, private val scope: CoroutineScope) {
@@ -34,7 +36,7 @@ class FocusTimer(private val context: Context, private val store: Store, private
     @Synchronized fun start(phase: Phase = store.next) {
         if (store.run != null) return
         // The next one after a long pause is a session, whatever was offered then.
-        set(if (phase == Phase.FOCUS && store.up) Run.open(now(), store.tag) else Run.start(phase, store.lengths.of(phase), now(), if (phase == Phase.FOCUS) store.tag else ""))
+        set(if (phase == Phase.FOCUS && store.up) Run.open(now(), store.tag, store.note) else Run.start(phase, store.lengths.of(phase), now(), if (phase == Phase.FOCUS) store.tag else "", if (phase == Phase.FOCUS) store.note else ""))
     }
 
     @Synchronized fun pause() {
@@ -114,6 +116,19 @@ class FocusTimer(private val context: Context, private val store: Store, private
         flow.value = read()
     }
 
+    /** What the session that runs, or else the next one, is about. It stays for the ones after it until it is changed. */
+    @Synchronized fun note(value: String) {
+        store.note = value
+        store.run?.let { if (it.phase == Phase.FOCUS) store.run = it.copy(note = value) }
+        store.run?.let { Notices.running(context, it, now()) }
+        flow.value = read()
+    }
+
+    @Synchronized fun goal(value: Goal) {
+        store.goal = value
+        flow.value = read()
+    }
+
     /** Puts the notification and alarm back after an update or when the app was stopped. */
     @Synchronized fun restore() {
         if (settle() == null) store.run?.let(::announce)
@@ -130,13 +145,14 @@ class FocusTimer(private val context: Context, private val store: Store, private
         val now = now()
         Alarm.set(context, run?.takeUnless(Run::paused)?.let { now.up + it.leftAt(now) })
         Notices.running(context, run, now)
+        Blocker.sync(context, store, run)
     }
 
     private fun keep(run: Run, ended: Long, focused: Long, finished: Boolean) = scope.launch {
-        sessions.add(Session(startedAt = run.startedAt, endedAt = ended, focused = focused, planned = if (run.up) 0 else run.length, tag = run.tag, finished = finished))
+        sessions.add(Session(startedAt = run.startedAt, endedAt = ended, focused = focused, planned = if (run.up) 0 else run.length, tag = run.tag, finished = finished, note = run.note))
     }
 
-    private fun read() = TimerState(store.run, store.next, store.rounds.now(System.currentTimeMillis()), store.lengths, store.tag, store.up)
+    private fun read() = TimerState(store.run, store.next, store.rounds.now(System.currentTimeMillis()), store.lengths, store.tag, store.up, store.note, store.goal)
 
     private companion object {
         const val LATE = 10 * MINUTE

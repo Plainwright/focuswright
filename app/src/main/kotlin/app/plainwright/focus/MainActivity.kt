@@ -1,5 +1,6 @@
 package app.plainwright.focus
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -13,6 +14,8 @@ import androidx.compose.ui.graphics.Color
 import app.plainwright.common.about.AboutPlainwrightScreen
 import app.plainwright.common.theme.PlainwrightColors
 import app.plainwright.common.theme.PlainwrightTheme
+import app.plainwright.focus.model.named
+import app.plainwright.focus.ui.BlockScreen
 import app.plainwright.focus.ui.FocusScreen
 import app.plainwright.focus.ui.StatsScreen
 
@@ -24,6 +27,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as FocusWrightApp
+        if (savedInstanceState == null) take(intent)
         setContent {
             PlainwrightTheme(accent = FocusOrange, onAccent = PlainwrightColors.Ink) {
                 var showAbout by rememberSaveable { mutableStateOf(false) }
@@ -37,15 +41,31 @@ class MainActivity : ComponentActivity() {
                     )
                 } else {
                     var showStats by rememberSaveable { mutableStateOf(false) }
-                    if (showStats) {
+                    var showBlock by rememberSaveable { mutableStateOf(false) }
+                    if (showBlock) {
+                        BackHandler { showBlock = false }
+                        BlockScreen(app, onBack = { showBlock = false })
+                    } else if (showStats) {
                         BackHandler { showStats = false }
                         StatsScreen(app, onBack = { showStats = false })
                     } else {
-                        FocusScreen(app, onStats = { showStats = true }, onAbout = { showAbout = true })
+                        FocusScreen(app, onStats = { showStats = true }, onBlock = { showBlock = true }, onAbout = { showAbout = true })
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        take(intent)
+    }
+
+    /** Text shared from another app, such as a task from TaskWright: the next session is about it. */
+    private fun take(intent: Intent) {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 || intent.action != Intent.ACTION_SEND) return
+        val name = named(intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty())
+        if (name.isNotEmpty()) (application as FocusWrightApp).timer.note(name)
     }
 
     override fun onStart() {

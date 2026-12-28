@@ -1,12 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- FocusWright has no internet access. Its permissions are only for ringing when the time is up. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- FocusWright has no internet access. Its permissions are for ringing when the time is up, and for closing the apps someone picks. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Asked on Android 13 and newer with the first session, for the count-down and the bell at the end. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Never asked: a timer has to ring on the second. The first is for Android 12, the second for 13 and newer. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <!-- Only for closing apps during a session, and only once someone switches them on in Android's settings: seeing which app is open, and showing a screen over it. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Never asked: the watch runs only while a session does. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- To list the apps to pick from: the ones with an icon, nothing else on the phone. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
 
     <application
         android:name=".FocusWrightApp"
@@ -27,7 +47,29 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share a task to FocusWright, from TaskWright or any other app, and the next session is about it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
+
+        <activity
+            android:name=".block.BlockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="" />
+
+        <service
+            android:name=".block.WatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Closes the apps the user picked while a focus session they started is running" />
+        </service>
 
         <receiver
             android:name=".timer.TimerReceiver"

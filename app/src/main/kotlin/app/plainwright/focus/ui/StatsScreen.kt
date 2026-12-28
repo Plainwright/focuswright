@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -54,10 +55,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.plainwright.focus.FocusWrightApp
 import app.plainwright.focus.R
 import app.plainwright.focus.model.Done
+import app.plainwright.focus.model.MINUTE
 import app.plainwright.focus.model.Period
 import app.plainwright.focus.model.Span
 import app.plainwright.focus.model.Summary
 import app.plainwright.focus.model.ceiling
+import app.plainwright.focus.model.reached
 import app.plainwright.focus.model.summary
 import java.time.Instant
 import java.time.LocalDate
@@ -67,6 +70,7 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
+import kotlin.math.max
 import kotlinx.coroutines.launch
 
 /** Looking back: how long, on which days and on what. */
@@ -119,7 +123,10 @@ fun StatsScreen(app: FocusWrightApp, onBack: () -> Unit) {
                     pluralStringResource(R.plurals.sessions, sum.sessions, sum.sessions) + if (sum.days > 0) " · " + stringResource(R.string.per_day, spell(sum.perDay)) else "",
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Bars(period, sum, today)
+                val goal = remember { app.store.goal }
+                val (hit, of) = reached(goal, period, sum.bars, today).takeIf { span != Span.YEAR } ?: (0 to 0)
+                if (of > 0) Text(pluralStringResource(R.plurals.goal_days, of, hit, of), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Bars(period, sum, today, if (span == Span.YEAR) 0 else goal.minutes * MINUTE)
                 if (sum.tags.any { it.first.isNotEmpty() }) {
                     Text(stringResource(R.string.by_tag), Modifier.padding(top = 24.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     sum.tags.forEach { (tag, time) -> TagRow(tag.ifEmpty { stringResource(R.string.no_tag) }, time, sum.total) }
@@ -150,9 +157,9 @@ private fun title(period: Period): String {
 }
 
 @Composable
-private fun Bars(period: Period, sum: Summary, today: LocalDate) {
+private fun Bars(period: Period, sum: Summary, today: LocalDate, goal: Long) {
     val locale = Locale.getDefault()
-    val top = ceiling(sum.bars.max())
+    val top = ceiling(maxOf(sum.bars.max(), goal))
     val accent = MaterialTheme.colorScheme.primary
     val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
     val spoken = stringResource(R.string.chart, sum.bars.indices.filter { sum.bars[it] > 0 }.joinToString { i ->
@@ -166,13 +173,14 @@ private fun Bars(period: Period, sum: Summary, today: LocalDate) {
                 val w = size.width / sum.bars.size
                 val gap = (w * 0.25f).coerceAtMost(14.dp.toPx())
                 for (share in if (sum.total == 0L) listOf(1f) else listOf(0f, 0.5f, 1f)) drawLine(line, Offset(0f, size.height * share), Offset(size.width, size.height * share), 1.dp.toPx())
+                if (goal > 0) (size.height * (1 - goal.toFloat() / top)).let { y -> drawLine(accent.copy(alpha = 0.8f), Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))) }
                 sum.bars.forEachIndexed { i, time ->
                     if (time <= 0) return@forEachIndexed
                     val h = (size.height * time / top).coerceAtLeast(3.dp.toPx())
                     drawRoundRect(accent, Offset(i * w + gap / 2, size.height - h), Size(w - gap, h), CornerRadius(3.dp.toPx()))
                 }
             }
-            if (sum.total > 0) Text(spell(top), Modifier.align(Alignment.TopEnd).padding(top = 2.dp), style = MaterialTheme.typography.labelSmall)
+            if (sum.total > 0 || goal > 0) Text(spell(top), Modifier.align(Alignment.TopEnd).padding(top = 2.dp), style = MaterialTheme.typography.labelSmall)
             if (sum.total == 0L) Text(stringResource(R.string.nothing_here), Modifier.align(Alignment.Center), style = MaterialTheme.typography.bodyMedium)
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Start) {

@@ -16,6 +16,8 @@ artwork, icons or text was copied from them, and nothing here may be. FocusWrigh
 | Bars for the week, month and year, with arrows to go back | Focus To-Do | Same, and all of it is open to everyone. **0.0.3** |
 | A timer that counts up for work without a set length | Forest | Count up, a switch under Lengths. **0.0.3** |
 | A widget with the time and a button | both | Same, with today's total. **0.0.5** |
+| Apps that stay shut during a session | Forest | Close other apps: you pick them, and there is always a way in. **0.1.0** |
+| A goal for the day | both | Daily goal, on the days you choose, without streaks. **0.1.0** |
 | A clock that fills the screen | Focus To-Do | Big clock, black and quiet; a tap leaves it. **0.0.3** |
 | A notification that counts down and can pause | Focus To-Do | Same, and the one at the end can start the break. **0.0.2** |
 
@@ -33,4 +35,5 @@ artwork, icons or text was copied from them, and nothing here may be. FocusWrigh
 - **0.0.3:** statistics by week, month and year, counting up, and a big clock.
 - **0.0.4:** a layout for a phone on its side, undo for deleted sessions, and fixes.
 - **0.0.5:** a home screen widget.
-- **Not yet, still to come:** blocking apps during a session, and starting from a TaskWright task.
+- **0.1.0:** closing other apps, a daily goal, and names for sessions.
+- **Not yet, still to come:** blocking websites, and more ways to look back.

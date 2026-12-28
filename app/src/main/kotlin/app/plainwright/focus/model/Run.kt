@@ -15,9 +15,9 @@ data class Moment(val wall: Long, val up: Long, val boot: Int) {
 /**
  * One count-down. It never ticks: how much is left always follows from when it was set going, so it stays right while the app is
  * closed. [since] is null while it is paused, and [left] is what was left then. A run that counts [up] has no end of its own: its
- * [length] is only the most it may take, in case someone forgets it.
+ * [length] is only the most it may take, in case someone forgets it. [note] is what someone said they would do.
  */
-data class Run(val phase: Phase, val length: Long, val startedAt: Long, val left: Long, val since: Moment?, val tag: String = "", val up: Boolean = false) {
+data class Run(val phase: Phase, val length: Long, val startedAt: Long, val left: Long, val since: Moment?, val tag: String = "", val up: Boolean = false, val note: String = "") {
     val paused: Boolean get() = since == null
 
     /** May be below zero: that is how long ago it ended. */
@@ -35,13 +35,13 @@ data class Run(val phase: Phase, val length: Long, val startedAt: Long, val left
     fun resume(now: Moment): Run = if (paused) copy(since = now) else this
 
     companion object {
-        fun start(phase: Phase, minutes: Int, now: Moment, tag: String = ""): Run {
+        fun start(phase: Phase, minutes: Int, now: Moment, tag: String = "", note: String = ""): Run {
             val length = minutes * MINUTE
-            return Run(phase, length, startedAt = now.wall, left = length, since = now, tag = tag)
+            return Run(phase, length, startedAt = now.wall, left = length, since = now, tag = tag, note = note)
         }
 
         /** Focus until it is stopped. */
-        fun open(now: Moment, tag: String = "") = Run(Phase.FOCUS, FORGOTTEN, startedAt = now.wall, left = FORGOTTEN, since = now, tag = tag, up = true)
+        fun open(now: Moment, tag: String = "", note: String = "") = Run(Phase.FOCUS, FORGOTTEN, startedAt = now.wall, left = FORGOTTEN, since = now, tag = tag, up = true, note = note)
 
         private const val FORGOTTEN = 12 * 60 * MINUTE
     }
