@@ -132,4 +132,53 @@
         <item quantity="one">Goal reached on %1$d of %2$d day</item>
         <item quantity="other">Goal reached on %1$d of %2$d days</item>
     </plurals>
+
+    <string name="sound">Sound</string>
+    <string name="no_sound">None</string>
+    <string name="sound_rain">Rain</string>
+    <string name="sound_waves">Waves</string>
+    <string name="sound_wind">Wind</string>
+    <string name="sound_fire">Fire</string>
+    <string name="sound_brown">Deep hum</string>
+    <string name="sound_pink">Soft noise</string>
+    <string name="sound_white">White noise</string>
+    <string name="volume">Volume</string>
+    <string name="sound_note">It plays while a session runs, and is quiet in breaks. FocusWright makes the sounds itself, so they never repeat and need no internet.</string>
+    <string name="sound_playing">Playing the sound of this session</string>
+    <string name="channel_sound">Sound</string>
+
+    <string name="timer_classic">Classic 25/5</string>
+    <string name="timer_long">Long 50/10</string>
+    <string name="timer_short">Short 15/3</string>
+    <string name="keep_timer">Keep this one</string>
+    <string name="keep_timer_title">Keep these lengths as</string>
+    <string name="keep">Keep</string>
+
+    <string name="every_day">Every day</string>
+    <plurals name="days_with_focus">
+        <item quantity="one">Focus on %d day</item>
+        <item quantity="other">Focus on %d days</item>
+    </plurals>
+    <string name="time_of_day">Time of day</string>
+    <string name="best_hours">Most focus from %1$s to %2$s</string>
+
+    <string name="back_up">Back up</string>
+    <string name="restore">Restore a backup</string>
+    <string name="save_table">Save as a table (CSV)</string>
+    <plurals name="backup_saved">
+        <item quantity="one">Backed up %d session</item>
+        <item quantity="other">Backed up %d sessions</item>
+    </plurals>
+    <string name="table_saved">Table saved</string>
+    <string name="backup_failed">Couldn\'t save it. Try another place.</string>
+    <string name="restore_cant_open">Couldn\'t open that file</string>
+    <string name="restore_not_backup">That file isn\'t a FocusWright backup</string>
+    <string name="restore_newer">That backup is from a newer FocusWright. Update FocusWright, then try again.</string>
+    <string name="restore_damaged">That backup is damaged and can\'t be read. Nothing was changed.</string>
+    <string name="restore_nothing_new">All of those sessions are here already</string>
+    <plurals name="restore_done">
+        <item quantity="one">Added %d session</item>
+        <item quantity="other">Added %d sessions</item>
+    </plurals>
+    <string name="no_file_picker">This phone has no app for picking files</string>
 </resources>

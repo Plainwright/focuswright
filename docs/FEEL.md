@@ -36,4 +36,5 @@ artwork, icons or text was copied from them, and nothing here may be. FocusWrigh
 - **0.0.4:** a layout for a phone on its side, undo for deleted sessions, and fixes.
 - **0.0.5:** a home screen widget.
 - **0.1.0:** closing other apps, a daily goal, and names for sessions.
-- **Not yet, still to come:** blocking websites, and more ways to look back.
+- **0.2.0:** sounds made on the phone, timers to keep, hours of the day, a picture of the year, and a backup file.
+- **Not yet, still to come:** blocking websites.

@@ -36,6 +36,11 @@ data class Session(
 interface SessionDao {
     @Insert suspend fun add(session: Session): Long
 
+    @Insert suspend fun addAll(sessions: List<Session>)
+
+    @Query("SELECT * FROM sessions ORDER BY startedAt")
+    suspend fun all(): List<Session>
+
     @Delete suspend fun remove(session: Session)
 
     @Query("SELECT * FROM sessions WHERE startedAt >= :from ORDER BY startedAt DESC")

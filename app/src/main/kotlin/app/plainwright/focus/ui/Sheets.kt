@@ -1,5 +1,6 @@
 package app.plainwright.focus.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -18,10 +20,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -31,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,7 +48,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.plainwright.focus.R
+import app.plainwright.focus.data.Store
 import app.plainwright.focus.model.Goal
+import app.plainwright.focus.model.Kept
 import app.plainwright.focus.model.Lengths
 import app.plainwright.focus.model.MINUTE
 import app.plainwright.focus.model.stepped
@@ -55,10 +62,25 @@ import kotlinx.coroutines.flow.map
 /** How long everything takes. Changes count from the next session or break on. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LengthsSheet(lengths: Lengths, up: Boolean, onUp: (Boolean) -> Unit, onChange: (Lengths) -> Unit, onClose: () -> Unit) {
+fun LengthsSheet(store: Store, lengths: Lengths, up: Boolean, onUp: (Boolean) -> Unit, onChange: (Lengths) -> Unit, onClose: () -> Unit) {
+    var kept by remember { mutableStateOf(store.timers) }
+    var keeping by rememberSaveable { mutableStateOf(false) }
+    val own = listOf(Kept(stringResource(R.string.timer_classic), Lengths()), Kept(stringResource(R.string.timer_long), Lengths(50, 10, 30, 3)), Kept(stringResource(R.string.timer_short), Lengths(15, 3, 15, 4)))
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.lengths), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                own.forEach { FilterChip(it.lengths == lengths, onClick = { onChange(it.lengths) }, label = { Text(it.name) }) }
+                kept.forEach { timer ->
+                    InputChip(
+                        timer.lengths == lengths, onClick = { onChange(timer.lengths) }, label = { Text(timer.name) },
+                        trailingIcon = {
+                            Icon(Icons.Default.Close, stringResource(R.string.remove_tag, timer.name), Modifier.size(18.dp).clickable { kept = kept - timer; store.timers = kept })
+                        },
+                    )
+                }
+                if ((own + kept).none { it.lengths == lengths } && kept.size < Kept.MOST) AssistChip(onClick = { keeping = true }, label = { Text(stringResource(R.string.keep_timer)) }, leadingIcon = { Icon(Icons.Default.Add, null, Modifier.size(18.dp)) })
+            }
             val minutes = R.string.minutes
             Stepper(stringResource(R.string.focus), stringResource(minutes, lengths.focus), lengths.focus, Lengths.FOCUS, 5) { onChange(lengths.copy(focus = it)) }
             Stepper(stringResource(R.string.short_break), stringResource(minutes, lengths.short), lengths.short, Lengths.SHORT, 1) { onChange(lengths.copy(short = it)) }
@@ -74,6 +96,31 @@ fun LengthsSheet(lengths: Lengths, up: Boolean, onUp: (Boolean) -> Unit, onChang
             Text(stringResource(R.string.lengths_note), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
         }
     }
+    if (keeping) KeepDialog(
+        onDone = { name ->
+            kept = kept.filterNot { it.name.equals(name, ignoreCase = true) } + Kept(name, lengths)
+            store.timers = kept
+            keeping = false
+        },
+        onClose = { keeping = false },
+    )
+}
+
+@Composable
+private fun KeepDialog(onDone: (String) -> Unit, onClose: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.keep_timer_title)) },
+        text = {
+            OutlinedTextField(
+                text, onValueChange = { text = it.replace("\n", " ").take(24) }, singleLine = true, label = { Text(stringResource(R.string.name_label)) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (text.isNotBlank()) onDone(text.trim()) }),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onDone(text.trim()) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.keep)) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

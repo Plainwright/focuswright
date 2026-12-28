@@ -4,11 +4,13 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.plainwright.focus.model.Goal
+import app.plainwright.focus.model.Kept
 import app.plainwright.focus.model.Lengths
 import app.plainwright.focus.model.Moment
 import app.plainwright.focus.model.Phase
 import app.plainwright.focus.model.Rounds
 import app.plainwright.focus.model.Run
+import app.plainwright.focus.sound.Sound
 
 /** What has to survive the app being closed: the running count-down, what comes next, the lengths and the tags. */
 class Store(context: Context) {
@@ -55,6 +57,21 @@ class Store(context: Context) {
     var blocking: Boolean
         get() = prefs.getBoolean("blocking", false)
         set(value) = prefs.edit { putBoolean("blocking", value) }
+
+    /** What plays with a session, or null for nothing. */
+    var sound: Sound?
+        get() = Sound.entries.firstOrNull { it.name == prefs.getString("sound", null) }
+        set(value) = prefs.edit { putString("sound", value?.name) }
+
+    /** How loud it plays, from 0 to 1, on top of the phone's own volume. */
+    var volume: Float
+        get() = prefs.getFloat("volume", 0.6f).coerceIn(0f, 1f)
+        set(value) = prefs.edit { putFloat("volume", value) }
+
+    /** The timers someone keeps, besides the ones the app comes with. */
+    var timers: List<Kept>
+        get() = Kept.parse(prefs.getString("timers", null))
+        set(value) = prefs.edit { putString("timers", Kept.format(value)) }
 
     /** Every tag, in the order they were made; null until someone changes the ones the app comes with. */
     var tags: List<String>?

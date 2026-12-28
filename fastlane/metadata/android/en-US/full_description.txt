@@ -2,9 +2,11 @@ FocusWright helps you put the phone down and work. Start a timer, and when it en
 
 • 25 minutes with a 5-minute break, your own lengths, or a timer that counts up
 • Close other apps: the ones you pick stay shut while a session runs, and there is always a way in
+• Calm sounds such as rain, waves and fire, made on the phone
 • A daily goal on the days you choose
 • Names and tags for your sessions; share a task from TaskWright to start one
-• Statistics by week, month and year
+• Statistics by week, month and year, and the hours you focus best
+• A backup file you keep yourself
 • A home screen widget, and a big clock for the desk
 • Keeps the right time while the app is closed and when the phone restarts
 

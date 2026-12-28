@@ -3,10 +3,10 @@ package app.plainwright.focus.timer
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
+import app.plainwright.focus.block.Blocker
 import app.plainwright.focus.data.Session
 import app.plainwright.focus.data.SessionDao
 import app.plainwright.focus.data.Store
-import app.plainwright.focus.block.Blocker
 import app.plainwright.focus.model.Goal
 import app.plainwright.focus.model.Lengths
 import app.plainwright.focus.model.MINUTE
@@ -14,6 +14,8 @@ import app.plainwright.focus.model.Moment
 import app.plainwright.focus.model.Phase
 import app.plainwright.focus.model.Run
 import app.plainwright.focus.model.stepped
+import app.plainwright.focus.sound.Sound
+import app.plainwright.focus.sound.SoundService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** Everything the screen shows about the timer. [round] sessions of [Lengths.rounds] are done; [next] is what Start begins. */
-data class TimerState(val run: Run?, val next: Phase, val round: Int, val lengths: Lengths, val tag: String, val up: Boolean, val note: String = "", val goal: Goal = Goal())
+data class TimerState(val run: Run?, val next: Phase, val round: Int, val lengths: Lengths, val tag: String, val up: Boolean, val note: String = "", val goal: Goal = Goal(), val sound: Sound? = null)
 
 /** The one timer. The screen, the notification's buttons and the alarm all go through here, so they can't disagree. */
 class FocusTimer(private val context: Context, private val store: Store, private val sessions: SessionDao, private val scope: CoroutineScope) {
@@ -129,6 +131,13 @@ class FocusTimer(private val context: Context, private val store: Store, private
         flow.value = read()
     }
 
+    /** What plays with a session, or nothing. */
+    @Synchronized fun sound(value: Sound?) {
+        store.sound = value
+        SoundService.sync(context, store, store.run)
+        flow.value = read()
+    }
+
     /** Puts the notification and alarm back after an update or when the app was stopped. */
     @Synchronized fun restore() {
         if (settle() == null) store.run?.let(::announce)
@@ -146,13 +155,14 @@ class FocusTimer(private val context: Context, private val store: Store, private
         Alarm.set(context, run?.takeUnless(Run::paused)?.let { now.up + it.leftAt(now) })
         Notices.running(context, run, now)
         Blocker.sync(context, store, run)
+        SoundService.sync(context, store, run)
     }
 
     private fun keep(run: Run, ended: Long, focused: Long, finished: Boolean) = scope.launch {
         sessions.add(Session(startedAt = run.startedAt, endedAt = ended, focused = focused, planned = if (run.up) 0 else run.length, tag = run.tag, finished = finished, note = run.note))
     }
 
-    private fun read() = TimerState(store.run, store.next, store.rounds.now(System.currentTimeMillis()), store.lengths, store.tag, store.up, store.note, store.goal)
+    private fun read() = TimerState(store.run, store.next, store.rounds.now(System.currentTimeMillis()), store.lengths, store.tag, store.up, store.note, store.goal, store.sound)
 
     private companion object {
         const val LATE = 10 * MINUTE
