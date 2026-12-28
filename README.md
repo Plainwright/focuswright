@@ -4,7 +4,7 @@
 
 A free, open-source focus timer for Android, part of [Plainwright](https://plainwright.app): everyday apps with no ads, no paywalls and no account.
 
-> **Status: in development, version 0.0.5.** There is no release yet. The timer with short and long breaks, counting up, tags, notifications, a big clock, a home screen widget, and statistics by week, month and year work. The features below are the plan and may change before release.
+> **Status: in development, version 0.1.0, the first test release.** The signed APK is on the [Releases](https://github.com/Plainwright/focuswright/releases) page. The timer with short and long breaks, counting up, closing other apps, a daily goal, names and tags, notifications, a home screen widget, a big clock, and statistics by week, month and year work. The features below are the plan and may change before release.
 > To hear when it's out, join the list at [plainwright.app](https://plainwright.app/#join).
 
 FocusWright helps you put the phone down and work. Start a timer, and when it ends, take the break it offers. Stats show where your time went.
@@ -14,10 +14,10 @@ It's an alternative to apps like Forest, Focus To-Do.
 ## Planned features
 
 - Focus timer: 25 minutes with a 5-minute break, or your own times
-- Optional blocking of apps you choose during a session
+- Closing apps you choose during a session, only if you want it
 - Tags such as Study, Work or Reading
-- Daily and weekly stats
-- Start a session from a TaskWright task
+- Statistics by week, month and year, and a daily goal
+- Share a task from TaskWright to start a session about it
 - No ads, before, during or after a session
 
 ## Permissions
@@ -27,7 +27,12 @@ Only what ringing on time needs, and never internet access:
 - **Notifications** (Android 13 and newer): asked with your first session, for the count-down and the bell at the end. Say no and the timer still works, but can't ring.
 - **Exact alarms**: never asked; they make it ring on the second.
 
-Blocking other apps will be optional and need access you switch on yourself in Settings.
+Closing other apps is optional, and off until you switch it on. It needs two more, which you give yourself in Android's settings:
+
+- **Usage access**: to see which app is open.
+- **Display over other apps**: to show a screen in front of the ones you picked.
+
+FocusWright uses them only while a session runs. What it sees isn't kept, and without internet access it can't go anywhere.
 
 ## Requirements
 

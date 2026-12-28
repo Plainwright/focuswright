@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +30,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -48,6 +51,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +63,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -73,6 +79,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
@@ -101,7 +108,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onAbout: () -> Unit) {
+fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onBlock: () -> Unit, onAbout: () -> Unit) {
     val state by app.timer.state.collectAsStateWithLifecycle()
     var now by remember { mutableStateOf(app.timer.now()) }
     val owner = LocalLifecycleOwner.current
@@ -126,6 +133,8 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onAbout: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var big by rememberSaveable { mutableStateOf(false) }
     var asked by rememberSaveable { mutableStateOf(false) }
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var showGoal by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     // Asked with the first session, when it is clear what it is for. The timer runs whatever the answer.
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { app.timer.restore() }
@@ -149,11 +158,13 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onAbout: () -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.ExtraBold) },
                 actions = {
+                    IconButton(onClick = onBlock) { Icon(Icons.Outlined.Block, stringResource(R.string.block_apps)) }
                     IconButton(onClick = onStats) { Icon(Icons.Outlined.BarChart, stringResource(R.string.stats)) }
                     IconButton(onClick = { showLengths = true }) { Icon(Icons.Outlined.Tune, stringResource(R.string.lengths)) }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more)) }
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.daily_goal)) }, onClick = { menu = false; showGoal = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.big_clock)) }, onClick = { menu = false; big = true })
                             val widgets = remember { AppWidgetManager.getInstance(context) }
                             if (widgets.isRequestPinAppWidgetSupported) DropdownMenuItem(
@@ -173,7 +184,17 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onAbout: () -> Unit) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val tags = @Composable { Tags(app.tags(), state.tag, enabled = state.run?.phase?.let { it == Phase.FOCUS } ?: true, onPick = app.timer::tag) }
+            val focus = state.run?.phase?.let { it == Phase.FOCUS } ?: true
+            val tags = @Composable {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Tags(app.tags(), state.tag, enabled = focus, onPick = app.timer::tag)
+                    val note = state.run?.takeIf { focus }?.note ?: state.note
+                    TextButton(onClick = { naming = true }, enabled = focus) {
+                        Icon(if (note.isEmpty()) Icons.Default.Add else Icons.Outlined.Edit, null, Modifier.padding(end = 8.dp).size(18.dp))
+                        Text(note.ifEmpty { stringResource(R.string.name_session) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
             val dial = @Composable { Dial(state, now = { now }, onShorter = { app.timer.step(-5) }, onLonger = { app.timer.step(5) }) }
             val buttons = @Composable { Buttons(state, start, app.timer::pause, app.timer::resume, { app.timer.stop() }, app.timer::skip) }
             // On its side, the ring goes next to the buttons, so that Start is on the screen.
@@ -188,10 +209,12 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onAbout: () -> Unit) {
                 buttons()
             }
             Spacer(Modifier.height(28.dp))
-            Today(sessions, onDelete = { scope.launch { app.database.sessions().removeAsking(it, bar, resources) } })
+            Today(sessions, state.goal.on(today), onGoal = { showGoal = true }, onDelete = { scope.launch { app.database.sessions().removeAsking(it, bar, resources) } })
         }
     }
     if (showLengths) LengthsSheet(state.lengths, state.up, onUp = app.timer::up, onChange = app.timer::lengths, onClose = { showLengths = false })
+    if (naming) NameDialog(state.run?.note ?: state.note, onDone = { app.timer.note(it); naming = false }, onClose = { naming = false })
+    if (showGoal) GoalSheet(state.goal, onChange = app.timer::goal, onClose = { showGoal = false })
     if (showTags) TagsDialog(app.tags(), onDone = { app.setTags(it); showTags = false }, onClose = { showTags = false })
 }
 
@@ -299,9 +322,10 @@ private fun Big(text: String, onClick: () -> Unit) = Button(onClick = onClick, m
 }
 
 @Composable
-private fun Today(sessions: List<Session>, onDelete: (Session) -> Unit) {
+private fun Today(sessions: List<Session>, goal: Long, onGoal: () -> Unit, onDelete: (Session) -> Unit) {
     Column(Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(horizontal = 20.dp)) {
         Text(stringResource(R.string.today), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (goal > 0) GoalBar(sessions.sumOf(Session::focused), goal, onGoal)
         if (sessions.isEmpty()) {
             Text(stringResource(R.string.today_empty), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
             return
@@ -312,6 +336,21 @@ private fun Today(sessions: List<Session>, onDelete: (Session) -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
         )
         sessions.forEach { s -> SessionRow(s, onDelete) }
+    }
+}
+
+/** How far today is on the way to the goal. */
+@Composable
+private fun GoalBar(done: Long, goal: Long, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val text = if (done >= goal) stringResource(R.string.goal_reached, spell(done)) else stringResource(R.string.goal_progress, spell(done), spell(goal))
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 8.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (done >= goal) FontWeight.Bold else FontWeight.Normal)
+        Canvas(Modifier.fillMaxWidth().padding(top = 8.dp).height(10.dp)) {
+            drawRoundRect(track, cornerRadius = CornerRadius(size.height))
+            if (done > 0) drawRoundRect(accent, size = Size((size.width * done / goal).coerceIn(size.height, size.width), size.height), cornerRadius = CornerRadius(size.height))
+        }
     }
 }
 
@@ -329,9 +368,9 @@ internal fun SessionRow(s: Session, onDelete: (Session) -> Unit) {
     HorizontalDivider()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(s.tag.ifEmpty { stringResource(R.string.focus) }, style = MaterialTheme.typography.bodyLarge)
+            Text(s.note.ifEmpty { s.tag }.ifEmpty { stringResource(R.string.focus) }, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val range = stringResource(R.string.from_to, time.format(Date(s.startedAt)), time.format(Date(s.endedAt)))
-            Text(if (s.finished) range else "$range · ${stringResource(R.string.stopped_early)}", style = MaterialTheme.typography.bodySmall)
+            Text(listOfNotNull(s.tag.takeIf { it.isNotEmpty() && s.note.isNotEmpty() }, range, if (s.finished) null else stringResource(R.string.stopped_early)).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
         }
         Text(spell(s.focused), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
         IconButton(onClick = { onDelete(s) }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete_session)) }

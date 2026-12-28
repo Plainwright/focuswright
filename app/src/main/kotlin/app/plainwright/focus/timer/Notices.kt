@@ -2,6 +2,7 @@ package app.plainwright.focus.timer
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -26,6 +27,8 @@ object Notices {
     private const val DONE = "done"
     private const val ID_RUNNING = 1
     private const val ID_DONE = 2
+    private const val BLOCKING = "blocking"
+    const val ID_BLOCKING = 3
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -35,7 +38,11 @@ object Notices {
         manager.createNotificationChannel(
             NotificationChannel(DONE, context.getString(R.string.channel_done), NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) },
         )
+        manager.createNotificationChannel(NotificationChannel(BLOCKING, context.getString(R.string.channel_blocking), NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
     }
+
+    /** Android wants one for as long as an app watches which other one is open. It is as quiet as they get. */
+    fun blocking(context: Context, apps: Int): Notification = base(context, BLOCKING, context.resources.getQuantityString(R.plurals.blocking_apps, apps, apps)).setOngoing(true).setSilent(true).build()
 
     fun allowed(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -43,7 +50,7 @@ object Notices {
     fun running(context: Context, run: Run?, now: Moment) {
         if (run == null) return NotificationManagerCompat.from(context).cancel(ID_RUNNING)
         val shown = if (run.up) clockUp(run.ran(now)) else clock(run.leftAt(now))
-        val title = context.getString(name(run.phase)) + if (run.tag.isEmpty()) "" else " · ${run.tag}"
+        val title = context.getString(name(run.phase)) + (run.note.ifEmpty { run.tag }).let { if (it.isEmpty()) "" else " · $it" }
         val builder = base(context, RUNNING, title).setOngoing(true).setSilent(true)
         if (run.paused) {
             builder.setContentText(context.getString(if (run.up) R.string.paused_after else R.string.paused_at, shown)).setShowWhen(false)

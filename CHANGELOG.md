@@ -3,6 +3,25 @@
 Everything added, changed or removed in FocusWright, newest first.
 Versions follow major.minor.patch.
 
+## [0.1.0] - 2026-12-28
+
+The first test release. The APK on the Releases page is signed and has a SHA-256 checksum next to it.
+
+### Added
+- **Close other apps.** Pick the apps that pull you away, and they stay shut while a session runs. Opening one shows how much time is left and
+  what you wanted to work on. After ten seconds you can let yourself in for five minutes.
+- **A daily goal,** on the days you choose, with a bar for today, a line in the chart, and how often you reached it. Nothing nags you.
+- **Names for sessions.** Say what you are working on; it shows on the timer, in the notification and in your statistics. Share a task from
+  TaskWright, or text from any app, and the next session is about it.
+
+### Changed
+- Selected buttons, sheets and menus are in FocusWright's own colours.
+
+### Permissions
+- Usage access and showing over other apps, both only for closing other apps. You switch them on yourself in Android's settings, and
+  FocusWright uses them only while a session runs. What it sees isn't kept and never leaves the phone.
+- A foreground service, never asked, for the same thing. Still no internet access.
+
 ## [0.0.5] - 2026-12-28
 
 ### Added

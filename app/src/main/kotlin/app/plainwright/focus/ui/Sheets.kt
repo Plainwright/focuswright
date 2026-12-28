@@ -1,6 +1,8 @@
 package app.plainwright.focus.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +43,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.plainwright.focus.R
+import app.plainwright.focus.model.Goal
 import app.plainwright.focus.model.Lengths
+import app.plainwright.focus.model.MINUTE
 import app.plainwright.focus.model.stepped
+import java.time.format.TextStyle as JavaTextStyle
+import java.time.temporal.WeekFields
+import java.util.Locale
+import kotlinx.coroutines.flow.map
 
 /** How long everything takes. Changes count from the next session or break on. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +88,43 @@ private fun Stepper(label: String, shown: String, value: Int, range: IntRange, s
             Icon(Icons.Default.Add, stringResource(R.string.more_of, label))
         }
     }
+}
+
+/** How much focus someone wants a day, and on which days. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GoalSheet(goal: Goal, onChange: (Goal) -> Unit, onClose: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onClose) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.daily_goal), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Stepper(stringResource(R.string.goal_a_day), if (goal.minutes == 0) stringResource(R.string.no_goal) else spell(goal.minutes * MINUTE), goal.minutes, 0..Goal.MOST, 15) { onChange(goal.copy(minutes = it)) }
+            if (goal.minutes > 0) {
+                val locale = Locale.getDefault()
+                val first = WeekFields.of(locale).firstDayOfWeek
+                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (0L..6).map(first::plus).forEach { day -> FilterChip(day in goal.days, onClick = { onChange(goal.toggle(day)) }, label = { Text(day.getDisplayName(JavaTextStyle.SHORT_STANDALONE, locale)) }) }
+                }
+            }
+            Text(stringResource(R.string.goal_note), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+fun NameDialog(note: String, onDone: (String) -> Unit, onClose: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(note) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.name_title)) },
+        text = {
+            OutlinedTextField(
+                text, onValueChange = { text = it.replace("\n", " ").take(80) }, singleLine = true, label = { Text(stringResource(R.string.name_label)) }, supportingText = { Text(stringResource(R.string.name_note)) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onDone(text.trim()) }),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onDone(text.trim()) }) { Text(stringResource(R.string.done)) } },
+        dismissButton = { TextButton(onClick = { onDone("") }) { Text(stringResource(R.string.no_name)) } },
+    )
 }
 
 @Composable

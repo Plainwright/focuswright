@@ -90,4 +90,46 @@
     <string name="widget_description">The time, and Start, Pause and Stop, on your home screen.</string>
     <string name="widget_time" translatable="false">25:00</string>
     <string name="widget_today">Today %1$s</string>
+    <string name="name_session">Name this session</string>
+    <string name="name_title">What are you working on?</string>
+    <string name="name_label">Name</string>
+    <string name="name_note">It shows on the timer and in your statistics.</string>
+    <string name="no_name">No name</string>
+    <string name="daily_goal">Daily goal</string>
+    <string name="goal_a_day">Focus a day</string>
+    <string name="no_goal">No goal</string>
+    <string name="goal_note">Your statistics show on how many days you reached it. Nothing nags you when you don\'t.</string>
+    <string name="goal_progress">%1$s of %2$s</string>
+    <string name="goal_reached">Goal reached: %1$s</string>
+    <string name="channel_blocking">Closing apps</string>
+    <string name="block_apps">Close other apps</string>
+    <string name="block_switch">Close apps during a session</string>
+    <string name="block_note">The ones you pick stay shut until the session ends or is paused.</string>
+    <string name="two_permissions">Android asks you to switch on two things for this. FocusWright uses them only while a session runs, and nothing it sees is kept or leaves your phone.</string>
+    <string name="usage_title">See which app is open</string>
+    <string name="usage_why">In Android\'s settings this is called usage access.</string>
+    <string name="cover_title">Show a screen over it</string>
+    <string name="cover_why">In Android\'s settings this is called appearing on top, or display over other apps.</string>
+    <string name="restricted">If Android says the setting is restricted: open Android\'s settings, Apps, FocusWright, tap the three dots at the top, and allow restricted settings.</string>
+    <string name="allow">Allow</string>
+    <string name="given">Allowed</string>
+    <string name="search_apps">Search apps</string>
+    <string name="closed_for_now">%1$s is closed for now</string>
+    <string name="you_wanted">You wanted to work on: %1$s</string>
+    <string name="closed_note">You picked it to stay shut during a session.</string>
+    <string name="back_to_work">Back to work</string>
+    <string name="let_me_in">Let me in for 5 minutes</string>
+    <string name="let_me_in_wait">Let me in for 5 minutes (%1$d)</string>
+    <plurals name="blocking_apps">
+        <item quantity="one">%d app is closed during this session</item>
+        <item quantity="other">%d apps are closed during this session</item>
+    </plurals>
+    <plurals name="blocked_count">
+        <item quantity="one">%d app picked</item>
+        <item quantity="other">%d apps picked</item>
+    </plurals>
+    <plurals name="goal_days">
+        <item quantity="one">Goal reached on %1$d of %2$d day</item>
+        <item quantity="other">Goal reached on %1$d of %2$d days</item>
+    </plurals>
 </resources>

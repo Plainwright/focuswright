@@ -1,0 +1,15 @@
+FocusWright helps you put the phone down and work. Start a timer, and when it ends, take the break it offers.
+
+• 25 minutes with a 5-minute break, your own lengths, or a timer that counts up
+• Close other apps: the ones you pick stay shut while a session runs, and there is always a way in
+• A daily goal on the days you choose
+• Names and tags for your sessions; share a task from TaskWright to start one
+• Statistics by week, month and year
+• A home screen widget, and a big clock for the desk
+• Keeps the right time while the app is closed and when the phone restarts
+
+No account, no ads, no coins, no streaks and no internet access. Everything stays on your phone.
+
+Closing other apps is optional. It needs usage access and showing over other apps, which you switch on yourself in Android's settings. FocusWright uses them only while a session runs, and keeps nothing it sees.
+
+FocusWright is free software under the GPL-3.0, part of Plainwright: everyday apps with no ads, no paywalls and no account.

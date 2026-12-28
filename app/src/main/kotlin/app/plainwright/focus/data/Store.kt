@@ -3,6 +3,7 @@ package app.plainwright.focus.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import app.plainwright.focus.model.Goal
 import app.plainwright.focus.model.Lengths
 import app.plainwright.focus.model.Moment
 import app.plainwright.focus.model.Phase
@@ -37,6 +38,24 @@ class Store(context: Context) {
         get() = prefs.getString("tag", "").orEmpty()
         set(value) = prefs.edit { putString("tag", value) }
 
+    /** What the next session will be about; empty for nothing in particular. */
+    var note: String
+        get() = prefs.getString("note", "").orEmpty()
+        set(value) = prefs.edit { putString("note", value) }
+
+    var goal: Goal
+        get() = Goal.unpack(prefs.getInt("goal", 0), prefs.getInt("goalDays", 127))
+        set(value) = prefs.edit { putInt("goal", value.minutes); putInt("goalDays", value.pack()) }
+
+    /** The apps that are closed during a session, by their package names. */
+    var blocked: Set<String>
+        get() = prefs.getStringSet("blocked", null)?.toSet().orEmpty()
+        set(value) = prefs.edit { putStringSet("blocked", value) }
+
+    var blocking: Boolean
+        get() = prefs.getBoolean("blocking", false)
+        set(value) = prefs.edit { putBoolean("blocking", value) }
+
     /** Every tag, in the order they were made; null until someone changes the ones the app comes with. */
     var tags: List<String>?
         get() = prefs.getString("tags", null)?.split('\n')?.filter(String::isNotBlank)
@@ -49,7 +68,7 @@ class Store(context: Context) {
             else Moment(prefs.getLong("run.wall", 0), prefs.getLong("run.up", 0), prefs.getInt("run.boot", 0))
             return Run(
                 phase(prefs.getString("run.phase", null)), prefs.getLong("run.length", 0), prefs.getLong("run.started", 0),
-                prefs.getLong("run.left", 0), since, prefs.getString("run.tag", "").orEmpty(), prefs.getBoolean("run.open", false),
+                prefs.getLong("run.left", 0), since, prefs.getString("run.tag", "").orEmpty(), prefs.getBoolean("run.open", false), prefs.getString("run.note", "").orEmpty(),
             )
         }
         // Written at once, not later: the alarm that ends it may find a new process.
@@ -64,6 +83,7 @@ class Store(context: Context) {
                 putString("run.tag", value.tag)
                 putBoolean("run.paused", value.paused)
                 putBoolean("run.open", value.up)
+                putString("run.note", value.note)
                 value.since?.let { putLong("run.wall", it.wall); putLong("run.up", it.up); putInt("run.boot", it.boot) }
             }
         }
@@ -71,6 +91,6 @@ class Store(context: Context) {
     private fun phase(name: String?) = Phase.entries.firstOrNull { it.name == name } ?: Phase.FOCUS
 
     private companion object {
-        val RUN = listOf("phase", "length", "started", "left", "tag", "paused", "wall", "up", "boot", "open")
+        val RUN = listOf("phase", "length", "started", "left", "tag", "paused", "wall", "up", "boot", "open", "note")
     }
 }
