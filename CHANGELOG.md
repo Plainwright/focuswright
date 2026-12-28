@@ -3,6 +3,16 @@
 Everything added, changed or removed in FocusWright, newest first.
 Versions follow major.minor.patch.
 
+## [0.0.5] - 2026-12-28
+
+### Added
+- A home screen widget: the time, today's total, and buttons for Start, Pause and Stop. Add it from the menu, or from the home screen. It
+  counts without waking the phone.
+- With the widget on the home screen, a running session rings on time after the phone restarts, even when the app wasn't opened.
+
+### Permissions
+- The same as before.
+
 ## [0.0.4] - 2026-12-28
 
 ### Fixed

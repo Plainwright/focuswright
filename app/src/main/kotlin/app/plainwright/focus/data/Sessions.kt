@@ -38,6 +38,14 @@ interface SessionDao {
 
     @Query("SELECT * FROM sessions WHERE startedAt >= :from AND startedAt < :until ORDER BY startedAt")
     fun between(from: Long, until: Long): Flow<List<Session>>
+
+    /** How long was focused from then on. */
+    @Query("SELECT COALESCE(SUM(focused), 0) FROM sessions WHERE startedAt >= :from")
+    suspend fun total(from: Long): Long
+
+    /** How many there are; it speaks up whenever one is added or deleted. */
+    @Query("SELECT COUNT(*) FROM sessions")
+    fun count(): Flow<Int>
 }
 
 /** The sessions, stored only on this phone. Never change an old version's layout: add a migration instead. */

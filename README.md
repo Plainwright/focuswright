@@ -4,7 +4,7 @@
 
 A free, open-source focus timer for Android, part of [Plainwright](https://plainwright.app): everyday apps with no ads, no paywalls and no account.
 
-> **Status: in development, version 0.0.4.** There is no release yet. The timer with short and long breaks, counting up, tags, notifications, a big clock, and statistics by week, month and year work. The features below are the plan and may change before release.
+> **Status: in development, version 0.0.5.** There is no release yet. The timer with short and long breaks, counting up, tags, notifications, a big clock, a home screen widget, and statistics by week, month and year work. The features below are the plan and may change before release.
 > To hear when it's out, join the list at [plainwright.app](https://plainwright.app/#join).
 
 FocusWright helps you put the phone down and work. Start a timer, and when it ends, take the break it offers. Stats show where your time went.
