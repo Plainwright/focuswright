@@ -81,4 +81,8 @@
         <item quantity="one">Time for a break of %d minute.</item>
         <item quantity="other">Time for a break of %d minutes.</item>
     </plurals>
+    <string name="deleted">Session deleted</string>
+    <string name="undo">Undo</string>
+    <string name="sessions_title">Sessions</string>
+    <string name="hours">%1$d h</string>
 </resources>

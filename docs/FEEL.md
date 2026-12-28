@@ -30,4 +30,5 @@ artwork, icons or text was copied from them, and nothing here may be. FocusWrigh
 - **0.0.1:** the empty first version.
 - **0.0.2:** the timer with short and long breaks, tags, notifications, and today's sessions.
 - **0.0.3:** statistics by week, month and year, counting up, and a big clock.
+- **0.0.4:** a layout for a phone on its side, undo for deleted sessions, and fixes.
 - **Not yet, still to come:** a widget, blocking apps during a session, and starting from a TaskWright task.

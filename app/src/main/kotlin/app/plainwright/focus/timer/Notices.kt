@@ -52,7 +52,7 @@ object Notices {
             builder.setWhen(if (run.up) now.wall - run.ran(now) else now.wall + run.leftAt(now)).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(!run.up)
             builder.addAction(0, context.getString(R.string.pause), TimerReceiver.intent(context, TimerReceiver.ACTION_PAUSE))
         }
-        builder.addAction(0, context.getString(if (run.phase == Phase.FOCUS) R.string.stop else R.string.end_break), TimerReceiver.intent(context, TimerReceiver.ACTION_STOP))
+        builder.addAction(0, context.getString(if (run.up) R.string.finish else if (run.phase == Phase.FOCUS) R.string.stop else R.string.end_break), TimerReceiver.intent(context, TimerReceiver.ACTION_STOP))
         show(context, ID_RUNNING, builder)
     }
 
