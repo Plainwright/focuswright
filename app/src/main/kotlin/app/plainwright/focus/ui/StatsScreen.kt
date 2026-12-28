@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -184,8 +185,9 @@ private fun Bars(period: Period, sum: Summary, today: LocalDate) {
                     Span.MONTH -> if (day.dayOfMonth % 5 == 1 && day.dayOfMonth < 31) day.dayOfMonth.toString() else ""
                     Span.YEAR -> day.month.getDisplayName(TextStyle.NARROW_STANDALONE, locale)
                 }
+                // Under the thin bars of a month, a number is wider than its bar.
                 Text(
-                    text, Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall,
+                    text, Modifier.weight(1f).wrapContentWidth(unbounded = true), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (now) FontWeight.ExtraBold else FontWeight.Normal,
                 )
             }

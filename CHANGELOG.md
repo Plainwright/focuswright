@@ -8,6 +8,7 @@ Versions follow major.minor.patch.
 ### Fixed
 - With the phone on its side, Start was below the edge of the screen. The ring now stands next to the buttons.
 - A session from an earlier day could not be deleted, such as one that counted up and was forgotten. Statistics now lists the week's sessions.
+- Some of the days under the month chart were cut off.
 - The notification of a session that counts up says Finish, as the app does.
 
 ### Changed

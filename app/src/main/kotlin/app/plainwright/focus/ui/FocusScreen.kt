@@ -311,7 +311,7 @@ private fun Today(sessions: List<Session>, onDelete: (Session) -> Unit) {
 internal suspend fun SessionDao.removeAsking(session: Session, bar: SnackbarHostState, resources: Resources) {
     remove(session)
     bar.currentSnackbarData?.dismiss()
-    if (bar.showSnackbar(resources.getString(R.string.deleted), resources.getString(R.string.undo), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) add(session)
+    if (bar.showSnackbar(resources.getString(R.string.deleted), resources.getString(R.string.undo), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) add(session)
 }
 
 /** What it was for, from when to when, and how long; with a button to delete it. */
