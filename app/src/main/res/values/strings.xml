@@ -2,6 +2,62 @@
 <resources>
     <string name="app_name">FocusWright</string>
     <string name="about">About</string>
-    <string name="empty_title">No sessions yet</string>
-    <string name="empty_body">The focus timer arrives in the next versions. This is FocusWright 0.0.1, the first build.</string>
+    <string name="more">More</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="focus">Focus</string>
+    <string name="short_break">Short break</string>
+    <string name="long_break">Long break</string>
+    <string name="start_focus">Start focus</string>
+    <string name="start_break">Start break</string>
+    <string name="skip_break">Skip break</string>
+    <string name="end_break">End break</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop">Stop</string>
+    <string name="paused">Paused</string>
+    <string name="paused_at">Paused with %1$s left</string>
+    <string name="time_left">%1$s left</string>
+    <string name="shorter">Five minutes less</string>
+    <string name="longer">Five minutes more</string>
+    <string name="round_of">Session %1$d of %2$d before the long break</string>
+
+    <string name="lengths">Lengths</string>
+    <string name="rounds">Sessions before a long break</string>
+    <string name="lengths_note">Changes count from the next session or break.</string>
+    <string name="less_of">%1$s, less</string>
+    <string name="more_of">%1$s, more</string>
+
+    <string name="edit_tags">Tags</string>
+    <string name="new_tag">New tag</string>
+    <string name="add_tag">Add tag</string>
+    <string name="remove_tag">Remove %1$s</string>
+    <string-array name="first_tags">
+        <item>Study</item>
+        <item>Work</item>
+        <item>Reading</item>
+    </string-array>
+
+    <string name="today">Today</string>
+    <string name="today_empty">Sessions you finish show here.</string>
+    <string name="from_to">%1$s to %2$s</string>
+    <string name="stopped_early">stopped early</string>
+    <string name="delete_session">Delete this session</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <plurals name="sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
+
+    <string name="channel_running">Count-down</string>
+    <string name="channel_done">Time is up</string>
+    <string name="session_done">Session done</string>
+    <string name="break_done">Break is over</string>
+    <string name="next_focus">Ready for the next session?</string>
+    <plurals name="next_break">
+        <item quantity="one">Time for a break of %d minute.</item>
+        <item quantity="other">Time for a break of %d minutes.</item>
+    </plurals>
 </resources>

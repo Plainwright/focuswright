@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- FocusWright asks for no permissions at all, not even internet access. -->
+<!-- FocusWright has no internet access. Its permissions are only for ringing when the time is up. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Asked on Android 13 and newer with the first session, for the count-down and the bell at the end. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Never asked: a timer has to ring on the second. The first is for Android 12, the second for 13 and newer. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
     <application
+        android:name=".FocusWrightApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -14,11 +21,20 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".timer.TimerReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

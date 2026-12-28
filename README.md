@@ -4,7 +4,7 @@
 
 A free, open-source focus timer for Android, part of [Plainwright](https://plainwright.app): everyday apps with no ads, no paywalls and no account.
 
-> **Status: in development, version 0.0.1.** There is no release yet. The features below are the plan and may change before release.
+> **Status: in development, version 0.0.2.** There is no release yet. The timer with short and long breaks, tags, notifications and the list of today's sessions work. The features below are the plan and may change before release.
 > To hear when it's out, join the list at [plainwright.app](https://plainwright.app/#join).
 
 FocusWright helps you put the phone down and work. Start a timer, and when it ends, take the break it offers. Stats show where your time went.
@@ -22,7 +22,12 @@ It's an alternative to apps like Forest, Focus To-Do.
 
 ## Permissions
 
-None in 0.0.1, and never internet access. The timer will need to notify you when it ends. Blocking other apps is optional and will need access you switch on yourself in Settings. Each will be explained before it is asked for.
+Only what ringing on time needs, and never internet access:
+
+- **Notifications** (Android 13 and newer): asked with your first session, for the count-down and the bell at the end. Say no and the timer still works, but can't ring.
+- **Exact alarms**: never asked; they make it ring on the second.
+
+Blocking other apps will be optional and need access you switch on yourself in Settings.
 
 ## Requirements
 
