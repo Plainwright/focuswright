@@ -17,6 +17,9 @@ Something calm to hear, timers to keep, and more to look back on.
 - **Back up and restore**, in the menu: one file with your sessions, tags and timers. Restoring adds what is missing and deletes nothing.
 - **Save as a table:** all your sessions as a CSV file for a spreadsheet.
 
+### Changed
+- **A new About page** with the real icons of the Plainwright apps, Open for the ones on your phone, What's new, and Report a problem.
+
 ### Permissions
 - A foreground service for playing sound, never asked and only used while a sound plays. Still no internet access.
 
