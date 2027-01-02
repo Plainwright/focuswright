@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,6 +44,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,15 +61,22 @@ import app.plainwright.focus.model.MINUTE
 import app.plainwright.focus.model.Period
 import app.plainwright.focus.model.Span
 import app.plainwright.focus.model.Summary
+import app.plainwright.focus.model.bestHours
+import app.plainwright.focus.model.byHour
 import app.plainwright.focus.model.ceiling
 import app.plainwright.focus.model.reached
+import app.plainwright.focus.model.shade
 import app.plainwright.focus.model.summary
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.math.max
@@ -127,6 +136,15 @@ fun StatsScreen(app: FocusWrightApp, onBack: () -> Unit) {
                 val (hit, of) = reached(goal, period, sum.bars, today).takeIf { span != Span.YEAR } ?: (0 to 0)
                 if (of > 0) Text(pluralStringResource(R.plurals.goal_days, of, hit, of), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Bars(period, sum, today, if (span == Span.YEAR) 0 else goal.minutes * MINUTE)
+                if (span == Span.YEAR && sum.total > 0) {
+                    Title(stringResource(R.string.every_day))
+                    YearPicture(period, remember(sessions) { sessions.groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }.mapValues { (_, list) -> list.sumOf { it.focused } } }, today, first)
+                }
+                val hours = remember(sessions) { byHour(sessions.map { Triple(Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDateTime(), Instant.ofEpochMilli(it.endedAt).atZone(zone).toLocalDateTime(), it.focused) }) }
+                bestHours(hours)?.let { best ->
+                    Title(stringResource(R.string.time_of_day))
+                    Hours(hours, best)
+                }
                 if (sum.tags.any { it.first.isNotEmpty() }) {
                     Text(stringResource(R.string.by_tag), Modifier.padding(top = 24.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     sum.tags.forEach { (tag, time) -> TagRow(tag.ifEmpty { stringResource(R.string.no_tag) }, time, sum.total) }
@@ -141,6 +159,59 @@ fun StatsScreen(app: FocusWrightApp, onBack: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Title(text: String) = Text(text, Modifier.padding(top = 24.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+/** When in the day the focus was, midnight on the left; [best] is where the two best hours start. */
+@Composable
+private fun Hours(hours: List<Long>, best: Int) {
+    val time = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
+    fun clock(hour: Int) = time.format(LocalTime.of(hour % 24, 0))
+    val text = stringResource(R.string.best_hours, clock(best), clock(best + 2))
+    val accent = MaterialTheme.colorScheme.primary
+    val plain = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+    Text(text, style = MaterialTheme.typography.bodyLarge)
+    Canvas(Modifier.fillMaxWidth().padding(top = 12.dp).height(72.dp).clearAndSetSemantics { }) {
+        val w = size.width / 24
+        val top = hours.max().coerceAtLeast(1)
+        hours.forEachIndexed { i, ms ->
+            val h = (size.height * ms / top).coerceAtLeast(if (ms > 0) 3.dp.toPx() else 0f)
+            if (h > 0) drawRoundRect(if (i == best || i == (best + 1) % 24) accent else plain, Offset(i * w + w * 0.12f, size.height - h), Size(w * 0.76f, h), CornerRadius(2.dp.toPx()))
+        }
+        drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics { }) {
+        listOf(0, 6, 12, 18).forEach { Text(clock(it), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall) }
+    }
+}
+
+/** Every day of a year as a small square, a week to a column: the more focus, the darker. */
+@Composable
+private fun YearPicture(period: Period, days: Map<LocalDate, Long>, today: LocalDate, first: DayOfWeek) {
+    val accent = MaterialTheme.colorScheme.primary
+    val none = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val ring = MaterialTheme.colorScheme.onSurface
+    val best = days.values.maxOrNull() ?: 0
+    val start = period.from.with(TemporalAdjusters.previousOrSame(first))
+    val columns = (ChronoUnit.DAYS.between(start, period.until) + 6) / 7
+    val spoken = pluralStringResource(R.plurals.days_with_focus, days.size, days.size)
+    Text(spoken, style = MaterialTheme.typography.bodyLarge)
+    Canvas(Modifier.fillMaxWidth().padding(top = 12.dp).aspectRatio(columns / 7f).clearAndSetSemantics { }) {
+        val side = size.width / columns
+        var day = period.from
+        while (day < period.until) {
+            val at = ChronoUnit.DAYS.between(start, day)
+            val corner = Offset(at / 7 * side + side * 0.08f, at % 7 * side + side * 0.08f)
+            val box = Size(side * 0.84f, side * 0.84f)
+            val shade = shade(days[day] ?: 0, best)
+            drawRoundRect(if (shade == 0) none else accent.copy(alpha = 0.25f * shade), corner, box, CornerRadius(side * 0.2f))
+            if (day == today) drawRoundRect(ring, corner, box, CornerRadius(side * 0.2f), Stroke(1.dp.toPx()))
+            day = day.plusDays(1)
         }
     }
 }

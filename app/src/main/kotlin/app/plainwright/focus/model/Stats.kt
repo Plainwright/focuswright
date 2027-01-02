@@ -2,8 +2,10 @@ package app.plainwright.focus.model
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
+import kotlin.math.roundToLong
 
 /** A stretch of days to look back on. */
 enum class Span { WEEK, MONTH, YEAR }
@@ -48,6 +50,34 @@ fun summary(period: Period, done: List<Done>): Summary {
     val tags = inside.groupBy(Done::tag).map { (tag, list) -> tag to list.sumOf(Done::focused) }.sortedByDescending { it.second }
     return Summary(total, inside.size, days, if (days == 0) 0 else total / days, bars.toList(), tags)
 }
+
+/**
+ * How much of the focus fell in each hour of the day. A session is spread over the hours it took, from [first] to [second] on the
+ * clock, and [third] is how much of that was focus.
+ */
+fun byHour(sessions: List<Triple<LocalDateTime, LocalDateTime, Long>>): List<Long> {
+    val hours = DoubleArray(24)
+    for ((from, until, focused) in sessions) {
+        val whole = ChronoUnit.MILLIS.between(from, until)
+        if (whole <= 0) {
+            hours[from.hour] += focused.toDouble()
+            continue
+        }
+        var at = from
+        while (at < until) {
+            val next = minOf(at.truncatedTo(ChronoUnit.HOURS).plusHours(1), until)
+            hours[at.hour] += focused.toDouble() * ChronoUnit.MILLIS.between(at, next) / whole
+            at = next
+        }
+    }
+    return hours.map { it.roundToLong() }
+}
+
+/** The hour from which two hours together had the most focus, or null when there was none. */
+fun bestHours(hours: List<Long>): Int? = hours.indices.maxByOrNull { hours[it] + hours[(it + 1) % 24] }?.takeIf { hours.any { h -> h > 0 } }
+
+/** How dark a day is in the picture of a year: 0 for nothing, up to 4 for the best days. */
+fun shade(focused: Long, best: Long): Int = if (focused <= 0 || best <= 0) 0 else (focused * 4 / best).toInt().coerceIn(0, 3) + 1
 
 /** The top of the chart for its highest bar: a round number of minutes, so that the line at half of it is one too. */
 fun ceiling(highest: Long): Long {

@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Remove
@@ -135,6 +137,7 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onBlock: () -> Unit, o
     var asked by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }
     var showGoal by rememberSaveable { mutableStateOf(false) }
+    var showSound by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     // Asked with the first session, when it is clear what it is for. The timer runs whatever the answer.
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { app.timer.restore() }
@@ -148,6 +151,8 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onBlock: () -> Unit, o
     val scope = rememberCoroutineScope()
     val bar = remember { SnackbarHostState() }
     val resources = LocalResources.current
+
+    val backups = backupMenu(app, bar)
 
     if (big) {
         BigClock(state.time(now), stringResource(if (state.run?.paused == true) R.string.paused else Notices.name(state.run?.phase ?: state.next)), minute = now.wall / MINUTE, onClose = { big = false })
@@ -172,6 +177,7 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onBlock: () -> Unit, o
                                 onClick = { menu = false; widgets.requestPinAppWidget(ComponentName(context, FocusWidget::class.java), null, null) },
                             )
                             DropdownMenuItem(text = { Text(stringResource(R.string.edit_tags)) }, onClick = { menu = false; showTags = true })
+                            backups { menu = false }
                             DropdownMenuItem(text = { Text(stringResource(R.string.about)) }, onClick = { menu = false; onAbout() })
                         }
                     }
@@ -189,9 +195,15 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onBlock: () -> Unit, o
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Tags(app.tags(), state.tag, enabled = focus, onPick = app.timer::tag)
                     val note = state.run?.takeIf { focus }?.note ?: state.note
-                    TextButton(onClick = { naming = true }, enabled = focus) {
-                        Icon(if (note.isEmpty()) Icons.Default.Add else Icons.Outlined.Edit, null, Modifier.padding(end = 8.dp).size(18.dp))
-                        Text(note.ifEmpty { stringResource(R.string.name_session) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(Modifier.padding(horizontal = 12.dp)) {
+                        TextButton(onClick = { naming = true }, Modifier.weight(1f, fill = false), enabled = focus) {
+                            Icon(if (note.isEmpty()) Icons.Default.Add else Icons.Outlined.Edit, null, Modifier.padding(end = 8.dp).size(18.dp))
+                            Text(note.ifEmpty { stringResource(R.string.name_session) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        TextButton(onClick = { showSound = true }) {
+                            Icon(if (state.sound == null) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp, null, Modifier.padding(end = 8.dp).size(18.dp))
+                            Text(state.sound?.let { stringResource(name(it)) } ?: stringResource(R.string.sound), maxLines = 1)
+                        }
                     }
                 }
             }
@@ -212,7 +224,8 @@ fun FocusScreen(app: FocusWrightApp, onStats: () -> Unit, onBlock: () -> Unit, o
             Today(sessions, state.goal.on(today), onGoal = { showGoal = true }, onDelete = { scope.launch { app.database.sessions().removeAsking(it, bar, resources) } })
         }
     }
-    if (showLengths) LengthsSheet(state.lengths, state.up, onUp = app.timer::up, onChange = app.timer::lengths, onClose = { showLengths = false })
+    if (showLengths) LengthsSheet(app.store, state.lengths, state.up, onUp = app.timer::up, onChange = app.timer::lengths, onClose = { showLengths = false })
+    if (showSound) SoundSheet(app, state.sound, onClose = { showSound = false })
     if (naming) NameDialog(state.run?.note ?: state.note, onDone = { app.timer.note(it); naming = false }, onClose = { naming = false })
     if (showGoal) GoalSheet(state.goal, onChange = app.timer::goal, onClose = { showGoal = false })
     if (showTags) TagsDialog(app.tags(), onDone = { app.setTags(it); showTags = false }, onClose = { showTags = false })

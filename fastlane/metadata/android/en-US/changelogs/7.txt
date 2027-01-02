@@ -1,0 +1,5 @@
+New in 0.2.0:
+* Calm sounds while you focus, made on the phone
+* Timers to keep under a name
+* The hours you focus best, and a picture of the year
+* Back up and restore, and your sessions as a table

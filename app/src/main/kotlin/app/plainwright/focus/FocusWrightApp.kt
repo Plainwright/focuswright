@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import androidx.compose.runtime.mutableStateOf
 import app.plainwright.focus.data.FocusDatabase
 import app.plainwright.focus.data.Store
+import app.plainwright.focus.sound.Player
 import app.plainwright.focus.timer.FocusTimer
 import app.plainwright.focus.timer.Notices
 import app.plainwright.focus.widget.FocusWidget
@@ -22,6 +23,8 @@ class FocusWrightApp : Application() {
     val database: FocusDatabase by lazy { FocusDatabase.create(this) }
     val store: Store by lazy { Store(this) }
     val timer: FocusTimer by lazy { FocusTimer(this, store, database.sessions(), scope) }
+
+    val player: Player by lazy { Player(this).also { it.volume = store.volume } }
 
     private val tagList by lazy { mutableStateOf(store.tags ?: resources.getStringArray(R.array.first_tags).toList()) }
 

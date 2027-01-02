@@ -4,7 +4,7 @@
 
 A free, open-source focus timer for Android, part of [Plainwright](https://plainwright.app): everyday apps with no ads, no paywalls and no account.
 
-> **Status: in development, version 0.1.0, the first test release.** The signed APK is on the [Releases](https://github.com/Plainwright/focuswright/releases) page. The timer with short and long breaks, counting up, closing other apps, a daily goal, names and tags, notifications, a home screen widget, a big clock, and statistics by week, month and year work. The features below are the plan and may change before release.
+> **Status: in development, version 0.2.0.** Signed APKs are on the [Releases](https://github.com/Plainwright/focuswright/releases) page. The timer with short and long breaks, counting up, closing other apps, a daily goal, names and tags, notifications, a home screen widget, a big clock, sounds, timers to keep, a backup file, and statistics by week, month and year work. The features below are the plan and may change before release.
 > To hear when it's out, join the list at [plainwright.app](https://plainwright.app/#join).
 
 FocusWright helps you put the phone down and work. Start a timer, and when it ends, take the break it offers. Stats show where your time went.
@@ -17,6 +17,8 @@ It's an alternative to apps like Forest, Focus To-Do.
 - Closing apps you choose during a session, only if you want it
 - Tags such as Study, Work or Reading
 - Statistics by week, month and year, and a daily goal
+- Calm sounds, made on the phone
+- A backup file you keep yourself, and your sessions as a table
 - Share a task from TaskWright to start a session about it
 - No ads, before, during or after a session
 
@@ -26,6 +28,8 @@ Only what ringing on time needs, and never internet access:
 
 - **Notifications** (Android 13 and newer): asked with your first session, for the count-down and the bell at the end. Say no and the timer still works, but can't ring.
 - **Exact alarms**: never asked; they make it ring on the second.
+
+- **Foreground service**: never asked; it keeps a sound playing, if you chose one, while another app is open.
 
 Closing other apps is optional, and off until you switch it on. It needs two more, which you give yourself in Android's settings:
 

@@ -17,6 +17,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- To list the apps to pick from: the ones with an icon, nothing else on the phone. -->
+    <!-- Playing a calm sound during a session goes on while another app is open. Never asked, and only used while it plays. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -70,6 +73,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Closes the apps the user picked while a focus session they started is running" />
         </service>
+
+        <!-- Plays the sound of a session. -->
+        <service
+            android:name=".sound.SoundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <receiver
             android:name=".timer.TimerReceiver"

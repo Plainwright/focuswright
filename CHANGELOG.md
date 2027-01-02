@@ -3,6 +3,26 @@
 Everything added, changed or removed in FocusWright, newest first.
 Versions follow major.minor.patch.
 
+## [0.2.0] - 2027-01-02
+
+Something calm to hear, timers to keep, and more to look back on.
+
+### Added
+- **Sounds** while you focus: rain, waves, wind, fire, a deep hum, soft noise and white noise, with a volume of their own. FocusWright works
+  them out as they play, so they never repeat, and there is nothing to download. They are quiet in breaks and pauses, and stop for a
+  call, for music from another app, and when headphones are pulled out.
+- **Timers to keep**, in Lengths: three to start with, and any lengths of your own under a name.
+- **When you focus best:** your statistics show the hours of the day, and which two had the most focus.
+- **A picture of the year:** every day as a small square, darker with more focus.
+- **Back up and restore**, in the menu: one file with your sessions, tags and timers. Restoring adds what is missing and deletes nothing.
+- **Save as a table:** all your sessions as a CSV file for a spreadsheet.
+
+### Changed
+- **A new About page** with the real icons of the Plainwright apps, Open for the ones on your phone, What's new, and Report a problem.
+
+### Permissions
+- A foreground service for playing sound, never asked and only used while a sound plays. Still no internet access.
+
 ## [0.1.0] - 2026-12-28
 
 The first test release. The APK on the Releases page is signed and has a SHA-256 checksum next to it.

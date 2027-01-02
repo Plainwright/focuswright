@@ -29,6 +29,8 @@ object Notices {
     private const val ID_DONE = 2
     private const val BLOCKING = "blocking"
     const val ID_BLOCKING = 3
+    private const val SOUND = "sound"
+    const val ID_SOUND = 4
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -38,11 +40,15 @@ object Notices {
         manager.createNotificationChannel(
             NotificationChannel(DONE, context.getString(R.string.channel_done), NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) },
         )
+        manager.createNotificationChannel(NotificationChannel(SOUND, context.getString(R.string.channel_sound), NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
         manager.createNotificationChannel(NotificationChannel(BLOCKING, context.getString(R.string.channel_blocking), NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
     }
 
     /** Android wants one for as long as an app watches which other one is open. It is as quiet as they get. */
     fun blocking(context: Context, apps: Int): Notification = base(context, BLOCKING, context.resources.getQuantityString(R.plurals.blocking_apps, apps, apps)).setOngoing(true).setSilent(true).build()
+
+    /** And one for as long as a sound plays. */
+    fun sound(context: Context): Notification = base(context, SOUND, context.getString(R.string.sound_playing)).setOngoing(true).setSilent(true).build()
 
     fun allowed(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
