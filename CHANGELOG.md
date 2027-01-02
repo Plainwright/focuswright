@@ -3,7 +3,7 @@
 Everything added, changed or removed in FocusWright, newest first.
 Versions follow major.minor.patch.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2027-01-02
 
 Something calm to hear, timers to keep, and more to look back on.
 
